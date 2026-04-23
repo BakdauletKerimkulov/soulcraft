@@ -1,6 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../auth/data/auth_repository.dart';
+import '../../auth/application/auth_providers.dart';
 import '../../character/domain/character_model.dart';
 import '../../tasks/domain/task_category.dart';
 import '../data/user_repository.dart';

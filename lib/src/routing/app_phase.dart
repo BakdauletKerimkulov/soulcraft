@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../features/auth/data/auth_repository.dart';
+import '../features/auth/application/auth_providers.dart';
 import '../features/health/application/health_permission_controller.dart';
 import '../features/onboarding/data/onboarding_repository.dart';
 import '../features/user/application/user_doc_sync_service.dart';

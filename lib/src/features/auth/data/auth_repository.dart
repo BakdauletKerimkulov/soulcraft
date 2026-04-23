@@ -1,83 +1,115 @@
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_sign_in/google_sign_in.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../../core/errors/firebase_error_mapper.dart';
+import '../../../core/logging/app_logger.dart';
 import '../domain/app_user.dart';
+import 'auth_service.dart';
 
-part 'auth_repository.g.dart';
-
-/// Firebase Auth repository — handles email/password and Google sign in.
+/// Composes auth + Firestore operations that must happen together.
+///
+/// Example: [signUp] creates auth user AND Firestore user document.
+/// If Firestore write fails, rolls back auth user.
 class AuthRepository {
-  AuthRepository(this._auth);
-  final FirebaseAuth _auth;
-  final _googleSignIn = GoogleSignIn();
+  AuthRepository({
+    required AuthService authService,
+    required FirebaseFirestore firestore,
+    required FirebaseErrorMapper errorMapper,
+  })  : _auth = authService,
+        _firestore = firestore,
+        _errorMapper = errorMapper;
 
-  /// Current user (null if signed out).
-  AppUser? get currentUser => _convert(_auth.currentUser);
+  final AuthService _auth;
+  final FirebaseFirestore _firestore;
+  final FirebaseErrorMapper _errorMapper;
+  final _log = AppLogger('AuthRepository');
 
-  /// Stream of auth state changes.
-  Stream<AppUser?> authStateChanges() => _auth.authStateChanges().map(_convert);
+  // ── Sign up ──
 
-  // ── Email / Password ──
-
-  Future<void> signInWithEmailAndPassword(String email, String password) =>
-      _auth.signInWithEmailAndPassword(email: email, password: password);
-
-  Future<void> createUserWithEmailAndPassword(String email, String password) =>
-      _auth.createUserWithEmailAndPassword(email: email, password: password);
-
-  // ── Google ──
-
-  Future<void> signInWithGoogle() async {
-    final googleUser = await _googleSignIn.signIn();
-    if (googleUser == null) return; // user cancelled
-
-    final googleAuth = await googleUser.authentication;
-    final credential = GoogleAuthProvider.credential(
-      accessToken: googleAuth.accessToken,
-      idToken: googleAuth.idToken,
+  Future<AppUser> signUp({
+    required String email,
+    required String password,
+  }) async {
+    final user = await _auth.createUserWithEmailAndPassword(
+      email: email,
+      password: password,
     );
 
-    await _auth.signInWithCredential(credential);
-  }
-
-  // ── Sign Out ──
-
-  Future<void> signOut() async {
     try {
-      await _googleSignIn.signOut();
-    } catch (_) {
-      // Google Sign-In may not be initialized (e.g. email-only user).
+      await _createUserDocument(user.uid);
+      _log.info('signUp completed', data: {'uid': user.uid});
+      return user;
+    } catch (e, st) {
+      _log.error(
+        'Failed to create user doc, rolling back auth user',
+        error: e,
+        stackTrace: st,
+        data: {'uid': user.uid},
+      );
+      try {
+        await _auth.signOut();
+      } catch (_) {}
+      throw _errorMapper.mapUnknown(e, st);
     }
-    await _auth.signOut();
   }
 
-  // ── Password Reset ──
+  // ── Sign in ──
+
+  Future<AppUser> signInWithEmailAndPassword({
+    required String email,
+    required String password,
+  }) async {
+    final user = await _auth.signInWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+    await _ensureUserDocument(user.uid);
+    return user;
+  }
+
+  Future<AppUser> signInWithGoogle() async {
+    final user = await _auth.signInWithGoogle();
+    await _ensureUserDocument(user.uid);
+    return user;
+  }
+
+  // ── Other ──
+
+  Future<void> signOut() => _auth.signOut();
 
   Future<void> sendPasswordResetEmail(String email) =>
-      _auth.sendPasswordResetEmail(email: email);
+      _auth.sendPasswordResetEmail(email);
 
-  // ── Helpers ──
+  Stream<AppUser?> authStateChanges() => _auth.authStateChanges();
 
-  AppUser? _convert(User? user) => user != null
-      ? AppUser(
-          uid: user.uid,
-          email: user.email,
-          displayName: user.displayName,
-          photoUrl: user.photoURL,
-          emailVerified: user.emailVerified,
-        )
-      : null;
-}
+  /// Sync access to current user (without custom claims).
+  /// Prefer [currentUserIdProvider] in new code.
+  AppUser? get currentUser => _auth.currentUserSync;
 
-@Riverpod(keepAlive: true)
-AuthRepository authRepository(Ref ref) {
-  return AuthRepository(FirebaseAuth.instance);
-}
+  Future<AppUser?> refreshClaims() => _auth.refreshClaims();
 
-@Riverpod(keepAlive: true)
-Stream<AppUser?> authStateChanges(Ref ref) {
-  final authRepository = ref.watch(authRepositoryProvider);
-  return authRepository.authStateChanges();
+  // ── Internal ──
+
+  Future<void> _createUserDocument(UserId uid) async {
+    try {
+      await _firestore.doc('users/$uid').set({
+        'uid': uid,
+        'testPassed': false,
+        'createdAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } on FirebaseException catch (e, st) {
+      throw _errorMapper.mapFirestore(e, st);
+    }
+  }
+
+  Future<void> _ensureUserDocument(UserId uid) async {
+    try {
+      final snap = await _firestore.doc('users/$uid').get();
+      if (!snap.exists) {
+        _log.warning('User doc missing for $uid, creating');
+        await _createUserDocument(uid);
+      }
+    } on FirebaseException catch (e, st) {
+      throw _errorMapper.mapFirestore(e, st);
+    }
+  }
 }

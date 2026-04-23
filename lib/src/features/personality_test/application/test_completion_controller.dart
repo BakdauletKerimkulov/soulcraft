@@ -1,6 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../auth/data/auth_repository.dart';
+import '../../auth/application/auth_providers.dart';
 import '../../user/data/user_repository.dart';
 
 part 'test_completion_controller.g.dart';

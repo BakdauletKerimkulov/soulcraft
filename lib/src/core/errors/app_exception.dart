@@ -3,7 +3,7 @@
 /// Every exception that reaches the UI layer should be an [AppException].
 /// SDK exceptions (FirebaseAuthException, FirebaseException) are caught
 /// at the repository boundary and translated to typed subclasses.
-sealed class AppException implements Exception {
+abstract class AppException implements Exception {
   const AppException(this.message, {this.cause, this.stackTrace});
 
   final String message;

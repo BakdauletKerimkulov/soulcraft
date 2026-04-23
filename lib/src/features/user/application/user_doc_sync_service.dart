@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../auth/data/auth_repository.dart';
+import '../../auth/application/auth_providers.dart';
 import '../../auth/domain/app_user.dart';
 import '../data/user_repository.dart';
 import '../domain/user_profile.dart';

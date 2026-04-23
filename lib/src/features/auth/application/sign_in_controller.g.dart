@@ -6,14 +6,9 @@ part of 'sign_in_controller.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$signInControllerHash() => r'861f53e123db876eb1a01b80a1af6a1fe0540e01';
+String _$signInControllerHash() => r'21e5475016d3148dd1b0d8833bb0ad1f193272c9';
 
-/// Orchestrates the sign-in / sign-up screen.
-///
-/// State is `AsyncValue<void>` — UI watches for loading / error.
-/// On error, [_humaniseError] converts Firebase codes to user-facing text.
-///
-/// Copied from [SignInController].
+/// See also [SignInController].
 @ProviderFor(SignInController)
 final signInControllerProvider =
     AutoDisposeAsyncNotifierProvider<SignInController, void>.internal(

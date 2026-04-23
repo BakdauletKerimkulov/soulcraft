@@ -7,7 +7,7 @@ part of 'text_validation_repository.dart';
 // **************************************************************************
 
 String _$textValidationRepositoryHash() =>
-    r'1bfa7fb464917882c102a19ab69e99776c9e66ff';
+    r'35a743f9777b4ee9b980cddd483fcde250f54c4c';
 
 /// See also [textValidationRepository].
 @ProviderFor(textValidationRepository)

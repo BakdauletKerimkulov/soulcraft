@@ -9,7 +9,7 @@ import '../../../common_widgets/screen_header.dart';
 import '../../../constants/app_sizes.dart';
 import '../../../constants/app_theme.dart';
 import '../../../localization/string_hardcoded.dart';
-import '../../auth/data/auth_repository.dart';
+import '../../auth/application/auth_providers.dart';
 import '../../user/application/character_profile_controller.dart';
 import '../../user/application/user_doc_sync_service.dart';
 import '../../user/data/user_repository.dart';
