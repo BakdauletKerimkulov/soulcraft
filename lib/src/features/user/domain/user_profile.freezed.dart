@@ -284,13 +284,8 @@ as bool,
 /// @nodoc
 mixin _$UserProfile {
 
- String get uid; String? get email; String? get displayName; String? get photoUrl;/// Whether the personality test has been completed.
- bool get testPassed;/// Character data (null until onboarding is complete).
- Character? get character;/// Trust score for task verification.
- TrustScore get trustScore;/// User settings.
- UserSettings get settings;/// Clan membership.
- String? get clanId;/// When the user first registered.
- DateTime? get memberSince;
+ String get uid; String? get email; String? get displayName; String? get photoUrl; bool get testPassed;/// Character data (null until onboarding is complete).
+ Character? get character; TrustScore get trustScore; UserSettings get settings; String? get clanId;@NullableTimestampConverter() DateTime? get createdAt;@NullableTimestampConverter() DateTime? get memberSince;
 /// Create a copy of UserProfile
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -303,16 +298,16 @@ $UserProfileCopyWith<UserProfile> get copyWith => _$UserProfileCopyWithImpl<User
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserProfile&&(identical(other.uid, uid) || other.uid == uid)&&(identical(other.email, email) || other.email == email)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.photoUrl, photoUrl) || other.photoUrl == photoUrl)&&(identical(other.testPassed, testPassed) || other.testPassed == testPassed)&&(identical(other.character, character) || other.character == character)&&(identical(other.trustScore, trustScore) || other.trustScore == trustScore)&&(identical(other.settings, settings) || other.settings == settings)&&(identical(other.clanId, clanId) || other.clanId == clanId)&&(identical(other.memberSince, memberSince) || other.memberSince == memberSince));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserProfile&&(identical(other.uid, uid) || other.uid == uid)&&(identical(other.email, email) || other.email == email)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.photoUrl, photoUrl) || other.photoUrl == photoUrl)&&(identical(other.testPassed, testPassed) || other.testPassed == testPassed)&&(identical(other.character, character) || other.character == character)&&(identical(other.trustScore, trustScore) || other.trustScore == trustScore)&&(identical(other.settings, settings) || other.settings == settings)&&(identical(other.clanId, clanId) || other.clanId == clanId)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.memberSince, memberSince) || other.memberSince == memberSince));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,uid,email,displayName,photoUrl,testPassed,character,trustScore,settings,clanId,memberSince);
+int get hashCode => Object.hash(runtimeType,uid,email,displayName,photoUrl,testPassed,character,trustScore,settings,clanId,createdAt,memberSince);
 
 @override
 String toString() {
-  return 'UserProfile(uid: $uid, email: $email, displayName: $displayName, photoUrl: $photoUrl, testPassed: $testPassed, character: $character, trustScore: $trustScore, settings: $settings, clanId: $clanId, memberSince: $memberSince)';
+  return 'UserProfile(uid: $uid, email: $email, displayName: $displayName, photoUrl: $photoUrl, testPassed: $testPassed, character: $character, trustScore: $trustScore, settings: $settings, clanId: $clanId, createdAt: $createdAt, memberSince: $memberSince)';
 }
 
 
@@ -323,7 +318,7 @@ abstract mixin class $UserProfileCopyWith<$Res>  {
   factory $UserProfileCopyWith(UserProfile value, $Res Function(UserProfile) _then) = _$UserProfileCopyWithImpl;
 @useResult
 $Res call({
- String uid, String? email, String? displayName, String? photoUrl, bool testPassed, Character? character, TrustScore trustScore, UserSettings settings, String? clanId, DateTime? memberSince
+ String uid, String? email, String? displayName, String? photoUrl, bool testPassed, Character? character, TrustScore trustScore, UserSettings settings, String? clanId,@NullableTimestampConverter() DateTime? createdAt,@NullableTimestampConverter() DateTime? memberSince
 });
 
 
@@ -340,7 +335,7 @@ class _$UserProfileCopyWithImpl<$Res>
 
 /// Create a copy of UserProfile
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? uid = null,Object? email = freezed,Object? displayName = freezed,Object? photoUrl = freezed,Object? testPassed = null,Object? character = freezed,Object? trustScore = null,Object? settings = null,Object? clanId = freezed,Object? memberSince = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? uid = null,Object? email = freezed,Object? displayName = freezed,Object? photoUrl = freezed,Object? testPassed = null,Object? character = freezed,Object? trustScore = null,Object? settings = null,Object? clanId = freezed,Object? createdAt = freezed,Object? memberSince = freezed,}) {
   return _then(_self.copyWith(
 uid: null == uid ? _self.uid : uid // ignore: cast_nullable_to_non_nullable
 as String,email: freezed == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
@@ -351,7 +346,8 @@ as bool,character: freezed == character ? _self.character : character // ignore:
 as Character?,trustScore: null == trustScore ? _self.trustScore : trustScore // ignore: cast_nullable_to_non_nullable
 as TrustScore,settings: null == settings ? _self.settings : settings // ignore: cast_nullable_to_non_nullable
 as UserSettings,clanId: freezed == clanId ? _self.clanId : clanId // ignore: cast_nullable_to_non_nullable
-as String?,memberSince: freezed == memberSince ? _self.memberSince : memberSince // ignore: cast_nullable_to_non_nullable
+as String?,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,memberSince: freezed == memberSince ? _self.memberSince : memberSince // ignore: cast_nullable_to_non_nullable
 as DateTime?,
   ));
 }
@@ -467,10 +463,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String uid,  String? email,  String? displayName,  String? photoUrl,  bool testPassed,  Character? character,  TrustScore trustScore,  UserSettings settings,  String? clanId,  DateTime? memberSince)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String uid,  String? email,  String? displayName,  String? photoUrl,  bool testPassed,  Character? character,  TrustScore trustScore,  UserSettings settings,  String? clanId, @NullableTimestampConverter()  DateTime? createdAt, @NullableTimestampConverter()  DateTime? memberSince)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _UserProfile() when $default != null:
-return $default(_that.uid,_that.email,_that.displayName,_that.photoUrl,_that.testPassed,_that.character,_that.trustScore,_that.settings,_that.clanId,_that.memberSince);case _:
+return $default(_that.uid,_that.email,_that.displayName,_that.photoUrl,_that.testPassed,_that.character,_that.trustScore,_that.settings,_that.clanId,_that.createdAt,_that.memberSince);case _:
   return orElse();
 
 }
@@ -488,10 +484,10 @@ return $default(_that.uid,_that.email,_that.displayName,_that.photoUrl,_that.tes
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String uid,  String? email,  String? displayName,  String? photoUrl,  bool testPassed,  Character? character,  TrustScore trustScore,  UserSettings settings,  String? clanId,  DateTime? memberSince)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String uid,  String? email,  String? displayName,  String? photoUrl,  bool testPassed,  Character? character,  TrustScore trustScore,  UserSettings settings,  String? clanId, @NullableTimestampConverter()  DateTime? createdAt, @NullableTimestampConverter()  DateTime? memberSince)  $default,) {final _that = this;
 switch (_that) {
 case _UserProfile():
-return $default(_that.uid,_that.email,_that.displayName,_that.photoUrl,_that.testPassed,_that.character,_that.trustScore,_that.settings,_that.clanId,_that.memberSince);case _:
+return $default(_that.uid,_that.email,_that.displayName,_that.photoUrl,_that.testPassed,_that.character,_that.trustScore,_that.settings,_that.clanId,_that.createdAt,_that.memberSince);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -508,10 +504,10 @@ return $default(_that.uid,_that.email,_that.displayName,_that.photoUrl,_that.tes
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String uid,  String? email,  String? displayName,  String? photoUrl,  bool testPassed,  Character? character,  TrustScore trustScore,  UserSettings settings,  String? clanId,  DateTime? memberSince)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String uid,  String? email,  String? displayName,  String? photoUrl,  bool testPassed,  Character? character,  TrustScore trustScore,  UserSettings settings,  String? clanId, @NullableTimestampConverter()  DateTime? createdAt, @NullableTimestampConverter()  DateTime? memberSince)?  $default,) {final _that = this;
 switch (_that) {
 case _UserProfile() when $default != null:
-return $default(_that.uid,_that.email,_that.displayName,_that.photoUrl,_that.testPassed,_that.character,_that.trustScore,_that.settings,_that.clanId,_that.memberSince);case _:
+return $default(_that.uid,_that.email,_that.displayName,_that.photoUrl,_that.testPassed,_that.character,_that.trustScore,_that.settings,_that.clanId,_that.createdAt,_that.memberSince);case _:
   return null;
 
 }
@@ -522,26 +518,22 @@ return $default(_that.uid,_that.email,_that.displayName,_that.photoUrl,_that.tes
 /// @nodoc
 @JsonSerializable()
 
-class _UserProfile implements UserProfile {
-  const _UserProfile({required this.uid, this.email, this.displayName, this.photoUrl, this.testPassed = false, this.character, this.trustScore = const TrustScore(), this.settings = const UserSettings(), this.clanId, this.memberSince});
+class _UserProfile extends UserProfile {
+  const _UserProfile({required this.uid, this.email, this.displayName, this.photoUrl, this.testPassed = false, this.character, this.trustScore = const TrustScore(), this.settings = const UserSettings(), this.clanId, @NullableTimestampConverter() this.createdAt, @NullableTimestampConverter() this.memberSince}): super._();
   factory _UserProfile.fromJson(Map<String, dynamic> json) => _$UserProfileFromJson(json);
 
 @override final  String uid;
 @override final  String? email;
 @override final  String? displayName;
 @override final  String? photoUrl;
-/// Whether the personality test has been completed.
 @override@JsonKey() final  bool testPassed;
 /// Character data (null until onboarding is complete).
 @override final  Character? character;
-/// Trust score for task verification.
 @override@JsonKey() final  TrustScore trustScore;
-/// User settings.
 @override@JsonKey() final  UserSettings settings;
-/// Clan membership.
 @override final  String? clanId;
-/// When the user first registered.
-@override final  DateTime? memberSince;
+@override@NullableTimestampConverter() final  DateTime? createdAt;
+@override@NullableTimestampConverter() final  DateTime? memberSince;
 
 /// Create a copy of UserProfile
 /// with the given fields replaced by the non-null parameter values.
@@ -556,16 +548,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _UserProfile&&(identical(other.uid, uid) || other.uid == uid)&&(identical(other.email, email) || other.email == email)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.photoUrl, photoUrl) || other.photoUrl == photoUrl)&&(identical(other.testPassed, testPassed) || other.testPassed == testPassed)&&(identical(other.character, character) || other.character == character)&&(identical(other.trustScore, trustScore) || other.trustScore == trustScore)&&(identical(other.settings, settings) || other.settings == settings)&&(identical(other.clanId, clanId) || other.clanId == clanId)&&(identical(other.memberSince, memberSince) || other.memberSince == memberSince));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _UserProfile&&(identical(other.uid, uid) || other.uid == uid)&&(identical(other.email, email) || other.email == email)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.photoUrl, photoUrl) || other.photoUrl == photoUrl)&&(identical(other.testPassed, testPassed) || other.testPassed == testPassed)&&(identical(other.character, character) || other.character == character)&&(identical(other.trustScore, trustScore) || other.trustScore == trustScore)&&(identical(other.settings, settings) || other.settings == settings)&&(identical(other.clanId, clanId) || other.clanId == clanId)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.memberSince, memberSince) || other.memberSince == memberSince));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,uid,email,displayName,photoUrl,testPassed,character,trustScore,settings,clanId,memberSince);
+int get hashCode => Object.hash(runtimeType,uid,email,displayName,photoUrl,testPassed,character,trustScore,settings,clanId,createdAt,memberSince);
 
 @override
 String toString() {
-  return 'UserProfile(uid: $uid, email: $email, displayName: $displayName, photoUrl: $photoUrl, testPassed: $testPassed, character: $character, trustScore: $trustScore, settings: $settings, clanId: $clanId, memberSince: $memberSince)';
+  return 'UserProfile(uid: $uid, email: $email, displayName: $displayName, photoUrl: $photoUrl, testPassed: $testPassed, character: $character, trustScore: $trustScore, settings: $settings, clanId: $clanId, createdAt: $createdAt, memberSince: $memberSince)';
 }
 
 
@@ -576,7 +568,7 @@ abstract mixin class _$UserProfileCopyWith<$Res> implements $UserProfileCopyWith
   factory _$UserProfileCopyWith(_UserProfile value, $Res Function(_UserProfile) _then) = __$UserProfileCopyWithImpl;
 @override @useResult
 $Res call({
- String uid, String? email, String? displayName, String? photoUrl, bool testPassed, Character? character, TrustScore trustScore, UserSettings settings, String? clanId, DateTime? memberSince
+ String uid, String? email, String? displayName, String? photoUrl, bool testPassed, Character? character, TrustScore trustScore, UserSettings settings, String? clanId,@NullableTimestampConverter() DateTime? createdAt,@NullableTimestampConverter() DateTime? memberSince
 });
 
 
@@ -593,7 +585,7 @@ class __$UserProfileCopyWithImpl<$Res>
 
 /// Create a copy of UserProfile
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? uid = null,Object? email = freezed,Object? displayName = freezed,Object? photoUrl = freezed,Object? testPassed = null,Object? character = freezed,Object? trustScore = null,Object? settings = null,Object? clanId = freezed,Object? memberSince = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? uid = null,Object? email = freezed,Object? displayName = freezed,Object? photoUrl = freezed,Object? testPassed = null,Object? character = freezed,Object? trustScore = null,Object? settings = null,Object? clanId = freezed,Object? createdAt = freezed,Object? memberSince = freezed,}) {
   return _then(_UserProfile(
 uid: null == uid ? _self.uid : uid // ignore: cast_nullable_to_non_nullable
 as String,email: freezed == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
@@ -604,7 +596,8 @@ as bool,character: freezed == character ? _self.character : character // ignore:
 as Character?,trustScore: null == trustScore ? _self.trustScore : trustScore // ignore: cast_nullable_to_non_nullable
 as TrustScore,settings: null == settings ? _self.settings : settings // ignore: cast_nullable_to_non_nullable
 as UserSettings,clanId: freezed == clanId ? _self.clanId : clanId // ignore: cast_nullable_to_non_nullable
-as String?,memberSince: freezed == memberSince ? _self.memberSince : memberSince // ignore: cast_nullable_to_non_nullable
+as String?,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,memberSince: freezed == memberSince ? _self.memberSince : memberSince // ignore: cast_nullable_to_non_nullable
 as DateTime?,
   ));
 }

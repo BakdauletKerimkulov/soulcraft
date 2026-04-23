@@ -37,21 +37,24 @@ _UserProfile _$UserProfileFromJson(Map<String, dynamic> json) => _UserProfile(
       ? const UserSettings()
       : UserSettings.fromJson(json['settings'] as Map<String, dynamic>),
   clanId: json['clanId'] as String?,
-  memberSince: json['memberSince'] == null
-      ? null
-      : DateTime.parse(json['memberSince'] as String),
+  createdAt: const NullableTimestampConverter().fromJson(json['createdAt']),
+  memberSince: const NullableTimestampConverter().fromJson(json['memberSince']),
 );
 
-Map<String, dynamic> _$UserProfileToJson(_UserProfile instance) =>
-    <String, dynamic>{
-      'uid': instance.uid,
-      'email': instance.email,
-      'displayName': instance.displayName,
-      'photoUrl': instance.photoUrl,
-      'testPassed': instance.testPassed,
-      'character': instance.character?.toJson(),
-      'trustScore': instance.trustScore.toJson(),
-      'settings': instance.settings.toJson(),
-      'clanId': instance.clanId,
-      'memberSince': instance.memberSince?.toIso8601String(),
-    };
+Map<String, dynamic> _$UserProfileToJson(
+  _UserProfile instance,
+) => <String, dynamic>{
+  'uid': instance.uid,
+  'email': instance.email,
+  'displayName': instance.displayName,
+  'photoUrl': instance.photoUrl,
+  'testPassed': instance.testPassed,
+  'character': instance.character?.toJson(),
+  'trustScore': instance.trustScore.toJson(),
+  'settings': instance.settings.toJson(),
+  'clanId': instance.clanId,
+  'createdAt': const NullableTimestampConverter().toJson(instance.createdAt),
+  'memberSince': const NullableTimestampConverter().toJson(
+    instance.memberSince,
+  ),
+};

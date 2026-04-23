@@ -5,6 +5,9 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../core/errors/firebase_error_mapper.dart';
+import '../../../core/firebase/firebase_providers.dart';
+import '../../../core/logging/app_logger.dart';
 import '../../character/domain/character_model.dart';
 import '../domain/user_profile.dart';
 
@@ -12,42 +15,76 @@ part 'user_repository.g.dart';
 
 /// Repository for user profile data.
 ///
-/// Server-first: all user data lives in Firestore, streamed via [watchUserDoc].
-/// SharedPreferences is only used for the "has seen onboarding" flag.
+/// ## Reads
+/// Use [watchUserDoc] for streams. [getProfile] for one-shot reads.
+///
+/// ## Writes
+/// Only client-allowed fields: [markTestPassed], [saveSettings].
+/// Server-owned fields (coins, exp, level, trustScore, character)
+/// are written by Cloud Functions only.
 class UserRepository {
-  UserRepository(this._firestore, this._functions);
+  UserRepository(this._firestore, this._functions, this._errorMapper);
 
   final FirebaseFirestore _firestore;
   final FirebaseFunctions _functions;
+  final FirebaseErrorMapper _errorMapper;
+  final _log = AppLogger('UserRepository');
 
-  static String usersPath() => 'users';
-  static String userPath(UserID uid) => 'users/$uid';
-
-  // ── User document stream ──
+  // ── Reads ──
 
   Stream<UserProfile?> watchUserDoc(String uid) {
-    return _userRef(uid).snapshots().map((u) => u.data());
-  }
-
-  // ── Writes (partial updates — only touch the specified fields) ──
-
-  Future<void> saveCharacter(Character c, UserID uid) {
-    return _rawDoc(uid).set({'character': c.toJson()}, SetOptions(merge: true));
-  }
-
-  Future<void> markTestPassed(UserID uid) {
-    return _rawDoc(uid).set({'testPassed': true}, SetOptions(merge: true));
-  }
-
-  Future<void> saveSettings(UserSettings settings, UserID uid) {
-    return _rawDoc(uid).set(
-      {'settings': settings.toJson()},
-      SetOptions(merge: true),
+    return _userRef(uid).snapshots().map((snap) => snap.data()).handleError(
+      (Object e, StackTrace st) {
+        if (e is FirebaseException) throw _errorMapper.mapFirestore(e, st);
+        throw _errorMapper.mapUnknown(e, st);
+      },
     );
   }
 
+  Future<UserProfile?> getProfile(String uid) async {
+    try {
+      final snap = await _userRef(uid).get();
+      return snap.data();
+    } on FirebaseException catch (e, st) {
+      throw _errorMapper.mapFirestore(e, st);
+    }
+  }
+
+  // ── Writes (client-allowed only) ──
+
+  Future<void> markTestPassed(UserID uid) async {
+    _log.info('markTestPassed', data: {'uid': uid});
+    try {
+      await _rawDoc(uid).update({'testPassed': true});
+    } on FirebaseException catch (e, st) {
+      throw _errorMapper.mapFirestore(e, st);
+    }
+  }
+
+  Future<void> saveSettings(UserSettings settings, UserID uid) async {
+    _log.info('saveSettings', data: {'uid': uid});
+    try {
+      await _rawDoc(uid).update({'settings': settings.toJson()});
+    } on FirebaseException catch (e, st) {
+      throw _errorMapper.mapFirestore(e, st);
+    }
+  }
+
+  /// Partial update of character fields (e.g. rename, equip skin).
+  /// Server-owned fields (coins, exp, level, stats) should not be
+  /// written from client — security rules will reject them.
+  Future<void> saveCharacter(Character c, UserID uid) async {
+    try {
+      await _rawDoc(uid).set(
+        {'character': c.toJson()},
+        SetOptions(merge: true),
+      );
+    } on FirebaseException catch (e, st) {
+      throw _errorMapper.mapFirestore(e, st);
+    }
+  }
+
   /// Calls the `createCharacter` Cloud Function.
-  /// Server computes heroType, stats, memberSince.
   Future<void> createCharacter({
     required String name,
     required String gender,
@@ -56,34 +93,38 @@ class UserRepository {
     Map<String, double>? traitPercentages,
     String? focusAspect,
   }) async {
-    await _functions.httpsCallable('createCharacter').call({
-      'name': name,
-      'gender': gender,
-      'skinTone': skinTone,
-      'personalityCode': personalityCode,
-      'traitPercentages': traitPercentages,
-      'focusAspect': focusAspect,
-    });
+    try {
+      await _functions.httpsCallable('createCharacter').call({
+        'name': name,
+        'gender': gender,
+        'skinTone': skinTone,
+        if (personalityCode != null) 'personalityCode': personalityCode,
+        if (traitPercentages != null) 'traitPercentages': traitPercentages,
+        if (focusAspect != null) 'focusAspect': focusAspect,
+      });
+    } on FirebaseFunctionsException catch (e, st) {
+      throw _errorMapper.mapFunctions(e, st);
+    }
   }
 
-  /// Typed reference for reads (stream deserialization).
+  // ── Refs ──
+
   DocumentReference<UserProfile> _userRef(UserID uid) => _firestore
-      .doc(userPath(uid))
+      .doc('users/$uid')
       .withConverter(
         fromFirestore: (doc, _) => UserProfile.fromJson(doc.data()!),
         toFirestore: (UserProfile prof, _) => prof.toJson(),
       );
 
-  /// Raw reference for partial writes (avoids serializing default fields).
   DocumentReference<Map<String, dynamic>> _rawDoc(UserID uid) =>
-      _firestore.doc(userPath(uid));
+      _firestore.doc('users/$uid');
 }
 
-/// Singleton provider for [UserRepository].
 @Riverpod(keepAlive: true)
 UserRepository userRepository(Ref ref) {
   return UserRepository(
-    FirebaseFirestore.instance,
-    FirebaseFunctions.instanceFor(region: 'asia-south1'),
+    ref.watch(firestoreProvider),
+    ref.watch(firebaseFunctionsProvider),
+    ref.watch(firebaseErrorMapperProvider),
   );
 }

@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../core/logging/app_logger.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../auth/domain/app_user.dart';
 import '../data/user_repository.dart';
@@ -11,83 +11,79 @@ import '../domain/user_profile.dart';
 
 part 'user_doc_sync_service.g.dart';
 
-/// Streams the Firestore `users/{uid}` document while a user is signed in.
+/// Keeps [userDocProvider] in sync with `/users/{uid}` for the
+/// currently authenticated user.
 ///
-/// On sign-in  → subscribes to `watchUserDoc(uid)` and pushes snapshots
-///               into [userDocProvider].
-/// On sign-out → cancels the subscription and resets [userDocProvider].
-///
-/// Activated once at app start via `container.read(userDocSyncServiceProvider)`
-/// in [AppBootstrap.createRootWidget] — lives for the entire app lifecycle.
+/// Uses `fireImmediately: true` — one init path, no race condition.
 class UserDocSyncService {
   UserDocSyncService(this._ref) {
     _init();
   }
 
   final Ref _ref;
+  final _log = AppLogger('UserDocSyncService');
   StreamSubscription<UserProfile?>? _subscription;
+  String? _subscribedUid;
 
   void _init() {
-    _ref.listen<AsyncValue<AppUser?>>(authStateChangesProvider, (prev, next) {
-      final prevUid = prev?.valueOrNull?.uid;
-      final nextUid = next.valueOrNull?.uid;
-      if (prevUid == nextUid) return;
+    _ref.listen<AsyncValue<AppUser?>>(
+      authStateChangesProvider,
+      (prev, next) => _handleAuthState(next),
+      fireImmediately: true,
+    );
+  }
 
-      _subscription?.cancel();
+  void _handleAuthState(AsyncValue<AppUser?> authState) {
+    if (authState.isLoading) return;
 
-      if (nextUid != null) {
-        debugPrint('UserDocSync: watching user doc for $nextUid');
-        _ref.read(userDocProvider.notifier).setLoading();
-        _subscription = _ref
-            .read(userRepositoryProvider)
-            .watchUserDoc(nextUid)
-            .listen(
-              (profile) {
-                _ref.read(userDocProvider.notifier).set(profile);
-              },
-              onError: (Object e, StackTrace st) {
-                debugPrint('UserDocSync: error $e');
-                _ref.read(userDocProvider.notifier).setError(e, st);
-              },
-            );
-      } else {
-        debugPrint('UserDocSync: signed out');
-        _ref.read(userDocProvider.notifier).set(null);
-      }
-    });
-
-    // Handle already-authenticated state on cold start.
-    final current = _ref.read(authStateChangesProvider).valueOrNull;
-    if (current != null) {
-      _ref.read(userDocProvider.notifier).setLoading();
-      _subscription = _ref
-          .read(userRepositoryProvider)
-          .watchUserDoc(current.uid)
-          .listen(
-            (profile) {
-              _ref.read(userDocProvider.notifier).set(profile);
-            },
-            onError: (Object e, StackTrace st) {
-              debugPrint('UserDocSync: error $e');
-              _ref.read(userDocProvider.notifier).setError(e, st);
-            },
+    if (authState.hasError) {
+      _log.error('Auth stream errored', error: authState.error);
+      _cancelSubscription();
+      _ref.read(userDocProvider.notifier).setError(
+            authState.error!,
+            authState.stackTrace ?? StackTrace.current,
           );
+      return;
     }
+
+    final uid = authState.valueOrNull?.uid;
+    if (uid == _subscribedUid) return;
+
+    _cancelSubscription();
+
+    if (uid == null) {
+      _log.info('Signed out — clearing profile');
+      _ref.read(userDocProvider.notifier).set(null);
+      return;
+    }
+
+    _log.info('Subscribing to profile', data: {'uid': uid});
+    _subscribedUid = uid;
+    _ref.read(userDocProvider.notifier).setLoading();
+
+    _subscription = _ref.read(userRepositoryProvider).watchUserDoc(uid).listen(
+          (profile) {
+            if (_subscribedUid != uid) return;
+            _ref.read(userDocProvider.notifier).set(profile);
+          },
+          onError: (Object e, StackTrace st) {
+            if (_subscribedUid != uid) return;
+            _log.error('Profile stream errored', error: e, stackTrace: st);
+            _ref.read(userDocProvider.notifier).setError(e, st);
+          },
+        );
   }
 
-  void dispose() {
+  void _cancelSubscription() {
     _subscription?.cancel();
+    _subscription = null;
+    _subscribedUid = null;
   }
+
+  void dispose() => _cancelSubscription();
 }
 
 /// Holds the current user's Firestore document as reactive state.
-///
-/// Updated exclusively by [UserDocSyncService].
-///
-/// - `AsyncLoading`     → signed in, waiting for first snapshot
-/// - `AsyncData(null)`  → signed out or document doesn't exist yet
-/// - `AsyncData(profile)` → document loaded
-/// - `AsyncError`       → Firestore error
 @Riverpod(keepAlive: true)
 class UserDoc extends _$UserDoc {
   @override

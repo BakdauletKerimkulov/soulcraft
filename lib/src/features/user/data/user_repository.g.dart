@@ -6,11 +6,9 @@ part of 'user_repository.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$userRepositoryHash() => r'c2e420e38bad494820e3000e02c34f2bbb973155';
+String _$userRepositoryHash() => r'3ade3886e6ccf87f3d1db62ce2982c6012517b5f';
 
-/// Singleton provider for [UserRepository].
-///
-/// Copied from [userRepository].
+/// See also [userRepository].
 @ProviderFor(userRepository)
 final userRepositoryProvider = Provider<UserRepository>.internal(
   userRepository,

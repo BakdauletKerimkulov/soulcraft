@@ -1,11 +1,13 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../../../core/json/timestamp_converter.dart';
 import '../../character/domain/character_model.dart';
 import '../../tasks/features/trust/domain/trust_score.dart';
 
 part 'user_profile.freezed.dart';
 part 'user_profile.g.dart';
 
+// Keep old typedef for backward compatibility.
 typedef UserID = String;
 
 /// User settings stored in Firestore.
@@ -22,36 +24,36 @@ abstract class UserSettings with _$UserSettings {
 }
 
 /// Complete user profile — maps to Firestore `/users/{uid}`.
-///
-/// Combines auth info, character, trust score and settings
-/// into one document that is always loaded together.
 @freezed
 abstract class UserProfile with _$UserProfile {
+  const UserProfile._();
+
   const factory UserProfile({
     required String uid,
     String? email,
     String? displayName,
     String? photoUrl,
 
-    /// Whether the personality test has been completed.
     @Default(false) bool testPassed,
 
     /// Character data (null until onboarding is complete).
     Character? character,
 
-    /// Trust score for task verification.
     @Default(TrustScore()) TrustScore trustScore,
 
-    /// User settings.
     @Default(UserSettings()) UserSettings settings,
 
-    /// Clan membership.
     String? clanId,
 
-    /// When the user first registered.
-    DateTime? memberSince,
+    @NullableTimestampConverter() DateTime? createdAt,
+    @NullableTimestampConverter() DateTime? memberSince,
   }) = _UserProfile;
 
   factory UserProfile.fromJson(Map<String, dynamic> json) =>
       _$UserProfileFromJson(json);
+
+  // ── Derived getters ──
+
+  bool get isOnboarded => testPassed && character != null;
+  bool get hasCharacter => character != null;
 }

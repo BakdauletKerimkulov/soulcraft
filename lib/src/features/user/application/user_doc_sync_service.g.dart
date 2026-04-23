@@ -28,13 +28,6 @@ String _$userDocHash() => r'f36670985acad3e6db3a2838bd7fd68a06ee56bf';
 
 /// Holds the current user's Firestore document as reactive state.
 ///
-/// Updated exclusively by [UserDocSyncService].
-///
-/// - `AsyncLoading`     → signed in, waiting for first snapshot
-/// - `AsyncData(null)`  → signed out or document doesn't exist yet
-/// - `AsyncData(profile)` → document loaded
-/// - `AsyncError`       → Firestore error
-///
 /// Copied from [UserDoc].
 @ProviderFor(UserDoc)
 final userDocProvider =

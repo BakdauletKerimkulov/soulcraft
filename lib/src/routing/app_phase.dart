@@ -9,65 +9,49 @@ import '../features/user/application/user_doc_sync_service.dart';
 part 'app_phase.g.dart';
 
 enum AppPhase {
-  /// Very first launch — user hasn't seen the intro slides yet.
   intro,
-
-  /// Streams still loading (auth or user document).
   loading,
-
-  /// Intro seen, but not signed in.
   unauthenticated,
-
-  /// Signed in, personality test not yet passed.
   test,
-
-  /// Test passed, character not yet created.
   characterCreation,
-
-  /// Character exists, health permission not yet requested.
   healthPermission,
-
-  /// Fully initialized. Main app.
   ready,
-
-  /// Unrecoverable error (Firestore unreachable, etc.).
   error,
 }
 
 @Riverpod(keepAlive: true)
 AppPhase appPhase(Ref ref) {
-  // 1. Intro — safe to use .requireValue because appStartupProvider
-  //    guarantees onboardingRepositoryProvider is resolved before this runs.
-  final onboardingRepo = ref.watch(onboardingRepositoryProvider).requireValue;
-  if (!onboardingRepo.isOnboardingComplete()) return AppPhase.intro;
+  // 1. Onboarding — safe AsyncValue read, no requireValue.
+  final onboardingAsync = ref.watch(onboardingRepositoryProvider);
+  if (onboardingAsync.isLoading) return AppPhase.loading;
+  if (onboardingAsync.hasError) return AppPhase.error;
+  if (!onboardingAsync.requireValue.isOnboardingComplete()) {
+    return AppPhase.intro;
+  }
 
   // 2. Auth
   final authAsync = ref.watch(authStateChangesProvider);
   if (authAsync.isLoading) return AppPhase.loading;
   if (authAsync.hasError) return AppPhase.error;
+  if (authAsync.valueOrNull == null) return AppPhase.unauthenticated;
 
-  final isLoggedIn = authAsync.valueOrNull != null;
-  if (!isLoggedIn) return AppPhase.unauthenticated;
+  // 3. User profile
+  final profileAsync = ref.watch(userDocProvider);
+  if (profileAsync.isLoading) return AppPhase.loading;
+  if (profileAsync.hasError) return AppPhase.error;
 
-  // 3. User document (testPassed + character) from Firestore stream.
-  final userDocAsync = ref.watch(userDocProvider);
-  if (userDocAsync.isLoading) return AppPhase.loading;
-  if (userDocAsync.hasError) return AppPhase.error;
-
-  final profile = userDocAsync.valueOrNull;
-  // Document may not exist yet (trigger hasn't fired or propagated).
+  final profile = profileAsync.valueOrNull;
   if (profile == null) return AppPhase.loading;
 
   // 4. Test
   if (!profile.testPassed) return AppPhase.test;
 
   // 5. Character
-  if (profile.character == null) return AppPhase.characterCreation;
+  if (!profile.hasCharacter) return AppPhase.characterCreation;
 
   // 6. Health permission
   final hasAskedHealth = ref.watch(healthPermissionControllerProvider);
   if (!hasAskedHealth) return AppPhase.healthPermission;
 
-  // 7. Ready
   return AppPhase.ready;
 }

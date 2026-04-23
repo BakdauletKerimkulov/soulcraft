@@ -15,12 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$TrustScore {
 
-/// Current score 0.0–1.0.
- double get score;/// Total tasks completed (for weighting).
- int get totalCompleted;/// Suspicious events count.
- int get flagCount;/// Last updated timestamp.
- DateTime? get lastUpdated;/// History of recent signals (last 50).
- List<TrustSignal> get recentSignals;
+ double get score; int get totalCompleted; int get flagCount;@NullableTimestampConverter() DateTime? get lastUpdated; List<TrustSignal> get recentSignals;
 /// Create a copy of TrustScore
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -53,7 +48,7 @@ abstract mixin class $TrustScoreCopyWith<$Res>  {
   factory $TrustScoreCopyWith(TrustScore value, $Res Function(TrustScore) _then) = _$TrustScoreCopyWithImpl;
 @useResult
 $Res call({
- double score, int totalCompleted, int flagCount, DateTime? lastUpdated, List<TrustSignal> recentSignals
+ double score, int totalCompleted, int flagCount,@NullableTimestampConverter() DateTime? lastUpdated, List<TrustSignal> recentSignals
 });
 
 
@@ -162,7 +157,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( double score,  int totalCompleted,  int flagCount,  DateTime? lastUpdated,  List<TrustSignal> recentSignals)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( double score,  int totalCompleted,  int flagCount, @NullableTimestampConverter()  DateTime? lastUpdated,  List<TrustSignal> recentSignals)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TrustScore() when $default != null:
 return $default(_that.score,_that.totalCompleted,_that.flagCount,_that.lastUpdated,_that.recentSignals);case _:
@@ -183,7 +178,7 @@ return $default(_that.score,_that.totalCompleted,_that.flagCount,_that.lastUpdat
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( double score,  int totalCompleted,  int flagCount,  DateTime? lastUpdated,  List<TrustSignal> recentSignals)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( double score,  int totalCompleted,  int flagCount, @NullableTimestampConverter()  DateTime? lastUpdated,  List<TrustSignal> recentSignals)  $default,) {final _that = this;
 switch (_that) {
 case _TrustScore():
 return $default(_that.score,_that.totalCompleted,_that.flagCount,_that.lastUpdated,_that.recentSignals);case _:
@@ -203,7 +198,7 @@ return $default(_that.score,_that.totalCompleted,_that.flagCount,_that.lastUpdat
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( double score,  int totalCompleted,  int flagCount,  DateTime? lastUpdated,  List<TrustSignal> recentSignals)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( double score,  int totalCompleted,  int flagCount, @NullableTimestampConverter()  DateTime? lastUpdated,  List<TrustSignal> recentSignals)?  $default,) {final _that = this;
 switch (_that) {
 case _TrustScore() when $default != null:
 return $default(_that.score,_that.totalCompleted,_that.flagCount,_that.lastUpdated,_that.recentSignals);case _:
@@ -218,20 +213,14 @@ return $default(_that.score,_that.totalCompleted,_that.flagCount,_that.lastUpdat
 @JsonSerializable()
 
 class _TrustScore extends TrustScore {
-  const _TrustScore({this.score = 0.5, this.totalCompleted = 0, this.flagCount = 0, this.lastUpdated, final  List<TrustSignal> recentSignals = const []}): _recentSignals = recentSignals,super._();
+  const _TrustScore({this.score = 0.5, this.totalCompleted = 0, this.flagCount = 0, @NullableTimestampConverter() this.lastUpdated, final  List<TrustSignal> recentSignals = const []}): _recentSignals = recentSignals,super._();
   factory _TrustScore.fromJson(Map<String, dynamic> json) => _$TrustScoreFromJson(json);
 
-/// Current score 0.0–1.0.
 @override@JsonKey() final  double score;
-/// Total tasks completed (for weighting).
 @override@JsonKey() final  int totalCompleted;
-/// Suspicious events count.
 @override@JsonKey() final  int flagCount;
-/// Last updated timestamp.
-@override final  DateTime? lastUpdated;
-/// History of recent signals (last 50).
+@override@NullableTimestampConverter() final  DateTime? lastUpdated;
  final  List<TrustSignal> _recentSignals;
-/// History of recent signals (last 50).
 @override@JsonKey() List<TrustSignal> get recentSignals {
   if (_recentSignals is EqualUnmodifiableListView) return _recentSignals;
   // ignore: implicit_dynamic_type
@@ -272,7 +261,7 @@ abstract mixin class _$TrustScoreCopyWith<$Res> implements $TrustScoreCopyWith<$
   factory _$TrustScoreCopyWith(_TrustScore value, $Res Function(_TrustScore) _then) = __$TrustScoreCopyWithImpl;
 @override @useResult
 $Res call({
- double score, int totalCompleted, int flagCount, DateTime? lastUpdated, List<TrustSignal> recentSignals
+ double score, int totalCompleted, int flagCount,@NullableTimestampConverter() DateTime? lastUpdated, List<TrustSignal> recentSignals
 });
 
 
@@ -307,8 +296,7 @@ as List<TrustSignal>,
 /// @nodoc
 mixin _$TrustSignal {
 
- String get type; double get delta;// positive = trust up, negative = trust down
- DateTime get timestamp; String? get taskId; String? get reason;
+ String get type; double get delta;@NullableTimestampConverter() DateTime? get timestamp; String? get taskId; String? get reason;
 /// Create a copy of TrustSignal
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -341,7 +329,7 @@ abstract mixin class $TrustSignalCopyWith<$Res>  {
   factory $TrustSignalCopyWith(TrustSignal value, $Res Function(TrustSignal) _then) = _$TrustSignalCopyWithImpl;
 @useResult
 $Res call({
- String type, double delta, DateTime timestamp, String? taskId, String? reason
+ String type, double delta,@NullableTimestampConverter() DateTime? timestamp, String? taskId, String? reason
 });
 
 
@@ -358,12 +346,12 @@ class _$TrustSignalCopyWithImpl<$Res>
 
 /// Create a copy of TrustSignal
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? type = null,Object? delta = null,Object? timestamp = null,Object? taskId = freezed,Object? reason = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? type = null,Object? delta = null,Object? timestamp = freezed,Object? taskId = freezed,Object? reason = freezed,}) {
   return _then(_self.copyWith(
 type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as String,delta: null == delta ? _self.delta : delta // ignore: cast_nullable_to_non_nullable
-as double,timestamp: null == timestamp ? _self.timestamp : timestamp // ignore: cast_nullable_to_non_nullable
-as DateTime,taskId: freezed == taskId ? _self.taskId : taskId // ignore: cast_nullable_to_non_nullable
+as double,timestamp: freezed == timestamp ? _self.timestamp : timestamp // ignore: cast_nullable_to_non_nullable
+as DateTime?,taskId: freezed == taskId ? _self.taskId : taskId // ignore: cast_nullable_to_non_nullable
 as String?,reason: freezed == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
@@ -450,7 +438,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String type,  double delta,  DateTime timestamp,  String? taskId,  String? reason)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String type,  double delta, @NullableTimestampConverter()  DateTime? timestamp,  String? taskId,  String? reason)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TrustSignal() when $default != null:
 return $default(_that.type,_that.delta,_that.timestamp,_that.taskId,_that.reason);case _:
@@ -471,7 +459,7 @@ return $default(_that.type,_that.delta,_that.timestamp,_that.taskId,_that.reason
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String type,  double delta,  DateTime timestamp,  String? taskId,  String? reason)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String type,  double delta, @NullableTimestampConverter()  DateTime? timestamp,  String? taskId,  String? reason)  $default,) {final _that = this;
 switch (_that) {
 case _TrustSignal():
 return $default(_that.type,_that.delta,_that.timestamp,_that.taskId,_that.reason);case _:
@@ -491,7 +479,7 @@ return $default(_that.type,_that.delta,_that.timestamp,_that.taskId,_that.reason
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String type,  double delta,  DateTime timestamp,  String? taskId,  String? reason)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String type,  double delta, @NullableTimestampConverter()  DateTime? timestamp,  String? taskId,  String? reason)?  $default,) {final _that = this;
 switch (_that) {
 case _TrustSignal() when $default != null:
 return $default(_that.type,_that.delta,_that.timestamp,_that.taskId,_that.reason);case _:
@@ -506,13 +494,12 @@ return $default(_that.type,_that.delta,_that.timestamp,_that.taskId,_that.reason
 @JsonSerializable()
 
 class _TrustSignal implements TrustSignal {
-  const _TrustSignal({required this.type, required this.delta, required this.timestamp, this.taskId, this.reason});
+  const _TrustSignal({required this.type, required this.delta, @NullableTimestampConverter() this.timestamp, this.taskId, this.reason});
   factory _TrustSignal.fromJson(Map<String, dynamic> json) => _$TrustSignalFromJson(json);
 
 @override final  String type;
 @override final  double delta;
-// positive = trust up, negative = trust down
-@override final  DateTime timestamp;
+@override@NullableTimestampConverter() final  DateTime? timestamp;
 @override final  String? taskId;
 @override final  String? reason;
 
@@ -549,7 +536,7 @@ abstract mixin class _$TrustSignalCopyWith<$Res> implements $TrustSignalCopyWith
   factory _$TrustSignalCopyWith(_TrustSignal value, $Res Function(_TrustSignal) _then) = __$TrustSignalCopyWithImpl;
 @override @useResult
 $Res call({
- String type, double delta, DateTime timestamp, String? taskId, String? reason
+ String type, double delta,@NullableTimestampConverter() DateTime? timestamp, String? taskId, String? reason
 });
 
 
@@ -566,12 +553,12 @@ class __$TrustSignalCopyWithImpl<$Res>
 
 /// Create a copy of TrustSignal
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? type = null,Object? delta = null,Object? timestamp = null,Object? taskId = freezed,Object? reason = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? type = null,Object? delta = null,Object? timestamp = freezed,Object? taskId = freezed,Object? reason = freezed,}) {
   return _then(_TrustSignal(
 type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as String,delta: null == delta ? _self.delta : delta // ignore: cast_nullable_to_non_nullable
-as double,timestamp: null == timestamp ? _self.timestamp : timestamp // ignore: cast_nullable_to_non_nullable
-as DateTime,taskId: freezed == taskId ? _self.taskId : taskId // ignore: cast_nullable_to_non_nullable
+as double,timestamp: freezed == timestamp ? _self.timestamp : timestamp // ignore: cast_nullable_to_non_nullable
+as DateTime?,taskId: freezed == taskId ? _self.taskId : taskId // ignore: cast_nullable_to_non_nullable
 as String?,reason: freezed == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
