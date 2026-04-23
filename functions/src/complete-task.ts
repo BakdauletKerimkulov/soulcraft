@@ -8,12 +8,13 @@ import {
   rewardMultiplierForTrust,
   TrustScore,
 } from "./core/trust";
+import { loadCatalog } from "./core/task-catalog";
 
 const db = admin.firestore();
 
 interface EvidenceEventPayload {
   type: string;
-  timestamp: string; // ISO-8601 UTC
+  timestamp: string;
   metadata?: Record<string, unknown>;
 }
 
@@ -23,10 +24,7 @@ interface CompleteTaskRequest {
   checkpointAnswers: Record<string, string>;
   sessionDurationSeconds: number;
   backgroundExits: number;
-
-  /** Optional — set when the completion came from a timed/interactive session. */
   sessionId?: string;
-  /** Optional — full audit trail for the session. */
   events?: EvidenceEventPayload[];
 }
 
@@ -37,102 +35,99 @@ export const completeTask = onCall(async (req) => {
   const uid = req.auth.uid;
 
   const {
-    taskId,
-    date,
-    checkpointAnswers,
-    sessionDurationSeconds,
-    backgroundExits,
-    sessionId,
-    events,
+    taskId, date, checkpointAnswers, sessionDurationSeconds,
+    backgroundExits, sessionId, events,
   } = req.data as CompleteTaskRequest;
 
   if (!taskId || !date) {
     throw new HttpsError("invalid-argument", "taskId and date are required");
   }
 
-  // ── Load task from catalog ──
-  const taskSnap = await db.collection("tasks").doc(taskId).get();
-  if (!taskSnap.exists) {
+  // Load task from cached catalog (1 read, cached across invocations).
+  const catalog = await loadCatalog();
+  const task = catalog.find((t) => t.id === taskId);
+  if (!task) {
     throw new HttpsError("not-found", `Task ${taskId} not found`);
   }
-  const task = taskSnap.data()!;
 
-  // ── Check not already completed ──
-  const progressId = `${date}_${taskId}`;
-  const userDoc = db.collection("users").doc(uid);
-  const progressRef = userDoc.collection("taskProgress").doc(progressId);
-
-  const progressSnap = await progressRef.get();
-  if (progressSnap.exists && progressSnap.data()?.completed === true) {
-    throw new HttpsError("already-exists", "Task already completed today");
-  }
-
-  // ── 1. Verification ──
-  const lastCompletionSnap = await userDoc
+  // Load previous answers for duplicate detection (outside tx — it's a query).
+  const lastCompletionSnap = await db
+    .collection("users").doc(uid)
     .collection("taskProgress")
     .where("taskId", "==", taskId)
     .where("completed", "==", true)
     .orderBy("completedAt", "desc")
     .limit(1)
     .get();
-
   const previousAnswers = lastCompletionSnap.empty
     ? null
-    : lastCompletionSnap.docs[0].data().checkpointAnswers ?? null;
+    : (lastCompletionSnap.docs[0].data().checkpointAnswers ?? null);
 
-  const hasSelfReport =
-    typeof task.selfReportTarget === "number" &&
-    task.selfReportTarget > 1;
+  // ── Transaction: all reads first, then all writes ──
+  const result = await db.runTransaction(async (tx) => {
+    const userRef = db.collection("users").doc(uid);
+    const progressId = `${date}_${taskId}`;
+    const progressRef = userRef.collection("taskProgress").doc(progressId);
+    const dailyTasksRef = userRef.collection("dailyTasks").doc(date);
 
-  const { flags, confidence } = verifySession(
-    { sessionDurationSeconds, backgroundExits, checkpointAnswers, previousAnswers },
-    {
-      durationSeconds: task.verification?.durationSeconds ?? 0,
-      maxBackgroundExits: task.verification?.maxBackgroundExits ?? 2,
-      checkpointCount: (task.verification?.checkpoints ?? []).length,
-      selfReport: hasSelfReport
-        ? {
-            cooldownSeconds: (task.selfReportCooldown as number) ?? 0,
-            targetCount: task.selfReportTarget as number,
-          }
-        : undefined,
+    const [userSnap, progressSnap, dailySnap] = await Promise.all([
+      tx.get(userRef),
+      tx.get(progressRef),
+      tx.get(dailyTasksRef),
+    ]);
+
+    // Idempotency.
+    if (progressSnap.exists && progressSnap.data()?.completed === true) {
+      throw new HttpsError("already-exists", "Task already completed");
     }
-  );
 
-  // ── 2. Load user & trust ──
-  const userSnap = await userDoc.get();
-  const userData = userSnap.data() ?? {};
-  const character = userData.character ?? {};
-  const currentTrust: TrustScore = userData.trustScore ?? DEFAULT_TRUST;
-  // Use PRE-update trust so this task's delta doesn't circularly inflate rewards.
-  const trustMultiplier = rewardMultiplierForTrust(currentTrust.score);
+    // ── Verification ──
+    const hasSelfReport =
+      typeof task.selfReportTarget === "number" && task.selfReportTarget > 1;
 
-  // ── 3. Progression (scaled by confidence × trust) ──
-  const progression = applyRewards(
-    {
-      coins: character.coins ?? 0,
-      exp: character.exp ?? 0,
-      level: character.level ?? 1,
-      stats: character.stats ?? {},
-    },
-    {
-      rewardCoins: task.rewardCoins ?? 0,
-      rewardExp: task.rewardExp ?? 0,
-      category: task.category ?? "",
-    },
-    confidence,
-    trustMultiplier
-  );
+    const { flags, confidence } = verifySession(
+      { sessionDurationSeconds, backgroundExits, checkpointAnswers, previousAnswers },
+      {
+        durationSeconds: task.durationSeconds ?? 0,
+        maxBackgroundExits: task.maxBgExits ?? 2,
+        checkpointCount: (task.checkpoints ?? []).length,
+        selfReport: hasSelfReport
+          ? {
+              cooldownSeconds: task.selfReportCooldown ?? 0,
+              targetCount: task.selfReportTarget as number,
+            }
+          : undefined,
+      }
+    );
 
-  // ── 4. Trust update ──
-  const { newTrust, delta: trustDelta } = applyTrust(currentTrust, flags, taskId);
+    // ── Progression ──
+    const userData = userSnap.data() ?? {};
+    const character = userData.character ?? {};
+    const currentTrust: TrustScore = userData.trustScore ?? DEFAULT_TRUST;
+    const trustMultiplier = rewardMultiplierForTrust(currentTrust.score);
 
-  // ── Atomic write ──
-  const batch = db.batch();
+    const progression = applyRewards(
+      {
+        coins: character.coins ?? 0,
+        exp: character.exp ?? 0,
+        level: character.level ?? 1,
+        stats: character.stats ?? {},
+      },
+      {
+        rewardCoins: task.rewardCoins ?? 0,
+        rewardExp: task.rewardExp ?? 0,
+        category: task.category ?? "",
+      },
+      confidence,
+      trustMultiplier
+    );
 
-  batch.set(
-    progressRef,
-    {
+    // ── Trust ──
+    const { newTrust, delta: trustDelta } = applyTrust(currentTrust, flags, taskId);
+
+    // ── Writes ──
+
+    tx.set(progressRef, {
       taskId,
       date,
       completed: true,
@@ -140,36 +135,29 @@ export const completeTask = onCall(async (req) => {
       checkpointAnswers: checkpointAnswers ?? {},
       confidenceScore: confidence,
       ...(sessionId ? { sessionId } : {}),
-    },
-    { merge: true }
-  );
-
-  const dailyTasksRef = userDoc.collection("dailyTasks").doc(date);
-  const dailySnap = await dailyTasksRef.get();
-  if (dailySnap.exists) {
-    const tasks: { taskId: string; status: string }[] =
-      dailySnap.data()!.tasks ?? [];
-    batch.update(dailyTasksRef, {
-      tasks: tasks.map((t) =>
-        t.taskId === taskId ? { ...t, status: "completed" } : t
-      ),
     });
-  }
 
-  batch.update(userDoc, {
-    "character.coins": progression.newCoins,
-    "character.exp": progression.newExp,
-    "character.level": progression.newLevel,
-    "character.stats": progression.newStats,
-    trustScore: newTrust,
-  });
+    if (dailySnap.exists) {
+      const tasks: Array<{ taskId: string; status: string }> =
+        dailySnap.data()!.tasks ?? [];
+      tx.update(dailyTasksRef, {
+        tasks: tasks.map((t) =>
+          t.taskId === taskId ? { ...t, status: "completed" } : t
+        ),
+      });
+    }
 
-  // ── 4. Evidence log (audit trail) ──
-  if (sessionId) {
-    const sessionRef = userDoc.collection("sessions").doc(sessionId);
-    batch.set(
-      sessionRef,
-      {
+    tx.update(userRef, {
+      "character.coins": progression.newCoins,
+      "character.exp": progression.newExp,
+      "character.level": progression.newLevel,
+      "character.stats": progression.newStats,
+      trustScore: newTrust,
+    });
+
+    if (sessionId) {
+      const sessionRef = userRef.collection("sessions").doc(sessionId);
+      tx.set(sessionRef, {
         sessionId,
         taskId,
         date,
@@ -187,80 +175,56 @@ export const completeTask = onCall(async (req) => {
           timestamp: e.timestamp,
           metadata: e.metadata ?? {},
         })),
-      },
-      { merge: false }
-    );
-  }
-
-  // ── 5. Habit streak tracking ──
-  if (task.frequency === "habit") {
-    const habitRef = userDoc.collection("habits").doc(taskId);
-    const habitSnap = await habitRef.get();
-
-    if (habitSnap.exists && habitSnap.data()?.status === "active") {
-      const habit = habitSnap.data()!;
-      const lastDone = habit.lastDoneDate as string | null;
-      const today = date;
-      const target = habit.target as number ?? 21;
-
-      // Calculate streak
-      let newStreak = 1;
-      if (lastDone) {
-        const lastDate = new Date(lastDone);
-        const todayDate = new Date(today);
-        const diffMs = todayDate.getTime() - lastDate.getTime();
-        const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
-        if (diffDays === 1) {
-          newStreak = (habit.currentStreak as number ?? 0) + 1;
-        }
-        // diffDays === 0 means same day (already done) — keep current streak
-        if (diffDays === 0) {
-          newStreak = habit.currentStreak as number ?? 1;
-        }
-      }
-
-      const newCompletedDays = (habit.completedDays as number ?? 0) + 1;
-      const bestStreak = Math.max(newStreak, habit.bestStreak as number ?? 0);
-      const isCompleted = newCompletedDays >= target;
-
-      batch.update(habitRef, {
-        currentStreak: newStreak,
-        bestStreak,
-        completedDays: newCompletedDays,
-        lastDoneDate: today,
-        ...(isCompleted ? { status: "completed" } : {}),
       });
     }
-  }
 
-  await batch.commit();
+    // Habit streak.
+    if (task.frequency === "habit") {
+      const habitRef = userRef.collection("habits").doc(taskId);
+      const habitSnap = await tx.get(habitRef);
+      if (habitSnap.exists && habitSnap.data()?.status === "active") {
+        const habit = habitSnap.data()!;
+        const lastDone = habit.lastDoneDate as string | null;
+        const target = (habit.target as number) ?? 21;
 
-  return {
-    earnedCoins: progression.earnedCoins,
-    earnedExp: progression.earnedExp,
-    newLevel: progression.newLevel,
-    newExp: progression.newExp,
-    newCoins: progression.newCoins,
-    newStats: progression.newStats,
-    confidence,
-    trustDelta,
-    trustMultiplier,
-    rewardMultiplier: progression.rewardMultiplier,
-    trustScore: {
-      score: newTrust.score,
-      totalCompleted: newTrust.totalCompleted,
-      flagCount: newTrust.flagCount,
-      lastUpdated: newTrust.lastUpdated.toDate().toISOString(),
-      recentSignals: newTrust.recentSignals.map((s) => ({
-        type: s.type,
-        delta: s.delta,
-        timestamp: s.timestamp.toDate().toISOString(),
-        taskId: s.taskId,
-        reason: s.reason,
-      })),
-    },
-    levelUp: progression.levelUp,
-    statBoosted: progression.statBoosted,
-    sessionId: sessionId ?? null,
-  };
+        let newStreak = 1;
+        if (lastDone) {
+          const diffDays = Math.round(
+            (new Date(date).getTime() - new Date(lastDone).getTime()) / 86400000
+          );
+          if (diffDays === 1) newStreak = ((habit.currentStreak as number) ?? 0) + 1;
+          if (diffDays === 0) newStreak = (habit.currentStreak as number) ?? 1;
+        }
+
+        const newCompletedDays = ((habit.completedDays as number) ?? 0) + 1;
+        const bestStreak = Math.max(newStreak, (habit.bestStreak as number) ?? 0);
+
+        tx.update(habitRef, {
+          currentStreak: newStreak,
+          bestStreak,
+          completedDays: newCompletedDays,
+          lastDoneDate: date,
+          ...(newCompletedDays >= target ? { status: "completed" } : {}),
+        });
+      }
+    }
+
+    return {
+      earnedCoins: progression.earnedCoins,
+      earnedExp: progression.earnedExp,
+      newLevel: progression.newLevel,
+      newExp: progression.newExp,
+      newCoins: progression.newCoins,
+      newStats: progression.newStats,
+      confidence,
+      trustDelta,
+      trustMultiplier,
+      rewardMultiplier: progression.rewardMultiplier,
+      levelUp: progression.levelUp,
+      statBoosted: progression.statBoosted,
+      sessionId: sessionId ?? null,
+    };
+  });
+
+  return result;
 });

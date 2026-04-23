@@ -7,7 +7,8 @@ const db = admin.firestore();
  * Callable function — deletes all Firestore data for the calling user,
  * then deletes the Firebase Auth account.
  *
- * Call from the client before or instead of `FirebaseAuth.deleteUser()`.
+ * Uses `recursiveDelete` which handles subcollections of any depth
+ * and respects the 500-write batch limit internally.
  */
 export const deleteAccount = onCall(async (req) => {
   if (!req.auth) {
@@ -15,25 +16,26 @@ export const deleteAccount = onCall(async (req) => {
   }
   const uid = req.auth.uid;
   const userRef = db.doc(`users/${uid}`);
-  const subcollections = ["dailyTasks", "taskProgress", "sessions"];
 
-  for (const sub of subcollections) {
-    const docs = await userRef.collection(sub).listDocuments();
-    if (docs.length === 0) continue;
+  console.log(`Deleting account for ${uid}`);
 
-    // Batch delete in chunks of 400 (Firestore limit is 500).
-    for (let i = 0; i < docs.length; i += 400) {
-      const batch = db.batch();
-      for (const doc of docs.slice(i, i + 400)) {
-        batch.delete(doc);
-      }
-      await batch.commit();
-    }
+  try {
+    await db.recursiveDelete(userRef);
+  } catch (e) {
+    console.error(`recursiveDelete failed for ${uid}`, e);
+    throw new HttpsError("internal", "Failed to delete user data, try again");
   }
 
-  await userRef.delete();
-  await admin.auth().deleteUser(uid);
+  try {
+    await admin.auth().deleteUser(uid);
+  } catch (e) {
+    console.error(`auth deleteUser failed for ${uid}`, e);
+    throw new HttpsError(
+      "internal",
+      "User data deleted but account removal failed. Contact support."
+    );
+  }
 
-  console.log(`Deleted account and data for ${uid}`);
+  console.log(`Successfully deleted account for ${uid}`);
   return { success: true };
 });
