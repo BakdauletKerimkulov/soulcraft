@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../common_widgets/bottom_nav.dart';
+import '../constants/app_theme.dart';
 import '../features/auth/presentation/sign_in_screen.dart';
 import '../features/character/presentation/character_creation_screen.dart';
 import '../features/character/presentation/character_screen.dart';
@@ -23,20 +24,24 @@ import '../features/tasks/features/camera/presentation/camera_session_screen.dar
 import '../features/tasks/domain/task.dart';
 import '../features/tasks/presentation/tasks_screen.dart';
 import '../features/tasks/features/session/presentation/task_session_screen.dart';
+import '../core/logging/app_logger.dart';
 import 'app_phase.dart';
-import 'phase_gate_screen.dart';
 
 part 'app_router.g.dart';
 
-/// Route path constants — no magic strings at call sites.
+/// Route path constants.
 abstract final class AppRoute {
   static const home = '/';
   static const signIn = '/sign-in';
   static const healthPermission = '/health-permission';
   static const onboarding = '/onboarding';
   static const test = '/test';
+  static const testResults = '/test/results';
+  static const pickFocus = '/test/pick-focus';
   static const characterCreation = '/character-creation';
   static const tasks = '/tasks';
+  static const taskSession = '/tasks/session';
+  static const taskCamera = '/tasks/camera';
   static const shop = '/shop';
   static const clan = '/clan';
   static const character = '/character';
@@ -44,57 +49,73 @@ abstract final class AppRoute {
 
 @Riverpod(keepAlive: true)
 GoRouter appRouter(Ref ref) {
-  // Mirror Riverpod phase into a ValueNotifier that GoRouter reads
-  // synchronously — eliminates the race between ref.listen and ref.read.
-  final phaseListenable = ValueNotifier<AppPhase>(ref.read(appPhaseProvider));
-  ref.listen<AppPhase>(appPhaseProvider, (_, next) {
-    phaseListenable.value = next;
+  final log = AppLogger('AppRouter');
+
+  final phase = ValueNotifier<AppPhase>(ref.read(appPhaseProvider));
+  ref.listen<AppPhase>(appPhaseProvider, (prev, next) {
+    if (prev == next) return;
+    log.fine('Phase changed: $prev → $next');
+    phase.value = next;
   });
-  ref.onDispose(phaseListenable.dispose);
+  ref.onDispose(phase.dispose);
 
   final router = GoRouter(
     initialLocation: AppRoute.home,
     debugLogDiagnostics: kDebugMode,
-    refreshListenable: phaseListenable,
-    redirect: (ctx, state) {
-      final phase = phaseListenable.value;
-      final loc = state.matchedLocation;
+    refreshListenable: phase,
+    redirect: (ctx, state) => _redirect(phase.value, state.matchedLocation),
+    routes: _routes(),
+    errorBuilder: (_, state) => _NotFoundScreen(uri: state.uri.toString()),
+  );
 
-      return switch (phase) {
-        AppPhase.intro => _guardIntro(loc),
-        AppPhase.loading => _guardLoading(loc),
-        AppPhase.error => _guardError(loc),
-        AppPhase.unauthenticated => _guardUnauthenticated(loc),
-        AppPhase.test => _guardTest(loc),
-        AppPhase.characterCreation => _guardCharacterCreation(loc),
-        AppPhase.healthPermission => _guardHealthPermission(loc),
-        AppPhase.ready => _guardReady(loc),
-      };
-    },
-    routes: [
-      // Phase-gate screens
-      GoRoute(
-        path: '/__loading',
-        builder: (_, __) => const PhaseGateScreen.loading(),
-      ),
-      GoRoute(
-        path: '/__error',
-        builder: (_, __) => const PhaseGateScreen.error(),
-      ),
+  ref.onDispose(router.dispose);
+  return router;
+}
 
-      // Intro (onboarding slides)
+// ── Phase guards ──
+
+String? _redirect(AppPhase phase, String loc) {
+  return switch (phase) {
+    AppPhase.intro => _ifNotAt(loc, AppRoute.onboarding),
+    // loading/error: return null — AppStartupWidget handles these.
+    AppPhase.loading || AppPhase.error => null,
+    AppPhase.unauthenticated => _ifNotAt(loc, AppRoute.signIn),
+    AppPhase.test => _ifNotStartingWith(loc, AppRoute.test),
+    AppPhase.characterCreation => _ifNotAt(loc, AppRoute.characterCreation),
+    AppPhase.healthPermission => _ifNotAt(loc, AppRoute.healthPermission),
+    AppPhase.ready => _awayFromOnboarding(loc),
+  };
+}
+
+String? _ifNotAt(String loc, String target) =>
+    loc == target ? null : target;
+
+String? _ifNotStartingWith(String loc, String prefix) =>
+    loc.startsWith(prefix) ? null : prefix;
+
+String? _awayFromOnboarding(String loc) {
+  const blocked = [
+    AppRoute.signIn,
+    AppRoute.onboarding,
+    AppRoute.characterCreation,
+    AppRoute.healthPermission,
+  ];
+  if (blocked.contains(loc)) return AppRoute.home;
+  if (loc.startsWith(AppRoute.test)) return AppRoute.home;
+  return null;
+}
+
+// ── Routes ──
+
+List<RouteBase> _routes() => [
       GoRoute(
         path: AppRoute.onboarding,
         builder: (_, __) => const OnboardingScreen(),
       ),
-
-      // Auth
       GoRoute(
         path: AppRoute.signIn,
         builder: (_, __) => const SignInScreen(),
       ),
-
-      // Personality test flow
       GoRoute(
         path: AppRoute.test,
         builder: (_, __) => const PersonalityTestScreen(),
@@ -109,20 +130,14 @@ GoRouter appRouter(Ref ref) {
           ),
         ],
       ),
-
-      // Character creation
       GoRoute(
         path: AppRoute.characterCreation,
         builder: (_, __) => const CharacterCreationScreen(),
       ),
-
-      // Health permission
       GoRoute(
         path: AppRoute.healthPermission,
         builder: (_, __) => const HealthPermissionScreen(),
       ),
-
-      // Main app — StatefulShellRoute preserves per-tab state.
       StatefulShellRoute.indexedStack(
         builder: (ctx, state, navShell) =>
             AppShell(navigationShell: navShell),
@@ -142,15 +157,18 @@ GoRouter appRouter(Ref ref) {
               routes: [
                 GoRoute(
                   path: 'session',
+                  // Type-safe extra guard.
                   redirect: (_, state) =>
-                      state.extra == null ? AppRoute.tasks : null,
+                      state.extra is Task ? null : AppRoute.tasks,
                   builder: (_, state) =>
                       TaskSessionScreen(task: state.extra! as Task),
                 ),
                 GoRoute(
                   path: 'camera',
                   redirect: (_, state) =>
-                      state.extra == null ? AppRoute.tasks : null,
+                      state.extra is CameraSessionArgs
+                          ? null
+                          : AppRoute.tasks,
                   builder: (_, state) {
                     final args = state.extra! as CameraSessionArgs;
                     return CameraSessionScreen(
@@ -204,45 +222,37 @@ GoRouter appRouter(Ref ref) {
           ]),
         ],
       ),
-    ],
-    errorBuilder: (_, state) => Scaffold(
-      body: Center(child: Text('Route not found: ${state.uri}')),
-    ),
-  );
+    ];
 
-  ref.onDispose(router.dispose);
-  return router;
-}
+class _NotFoundScreen extends StatelessWidget {
+  const _NotFoundScreen({required this.uri});
+  final String uri;
 
-// ── Per-phase guards ──
-
-String? _guardIntro(String loc) =>
-    loc == AppRoute.onboarding ? null : AppRoute.onboarding;
-
-String? _guardLoading(String loc) =>
-    loc == '/__loading' ? null : '/__loading';
-
-String? _guardError(String loc) =>
-    loc == '/__error' ? null : '/__error';
-
-String? _guardUnauthenticated(String loc) =>
-    loc == AppRoute.signIn ? null : AppRoute.signIn;
-
-String? _guardTest(String loc) =>
-    loc.startsWith(AppRoute.test) ? null : AppRoute.test;
-
-String? _guardCharacterCreation(String loc) =>
-    loc == AppRoute.characterCreation ? null : AppRoute.characterCreation;
-
-String? _guardHealthPermission(String loc) =>
-    loc == AppRoute.healthPermission ? null : AppRoute.healthPermission;
-
-String? _guardReady(String loc) {
-  if (loc == AppRoute.signIn) return AppRoute.home;
-  if (loc == AppRoute.onboarding) return AppRoute.home;
-  if (loc.startsWith(AppRoute.test)) return AppRoute.home;
-  if (loc == AppRoute.characterCreation) return AppRoute.home;
-  if (loc == AppRoute.healthPermission) return AppRoute.home;
-  if (loc.startsWith('/__')) return AppRoute.home;
-  return null;
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        backgroundColor: AppColors.background,
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline, size: 48, color: Colors.white70),
+              const SizedBox(height: 12),
+              Text(
+                'Страница не найдена: $uri',
+                style: const TextStyle(color: Colors.white),
+              ),
+              const SizedBox(height: 12),
+              ElevatedButton(
+                onPressed: () => Navigator.of(context).pushReplacementNamed('/'),
+                child: const Text('На главную'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
