@@ -1,0 +1,82 @@
+{
+    "firestore": {
+        "rules": "firestore.rules"
+    },
+    "storage": {
+        "rules": "storage.rules"
+    },
+    "hosting": {
+        "public": "build/web",
+        "ignore": [
+            "firebase.json",
+            "**/.*",
+            "**/node_modules/**"
+        ],
+        "rewrites": [
+            {
+                "source": "**",
+                "destination": "/index.html"
+            }
+        ]
+    },
+    "functions": [
+        {
+            "source": "functions",
+            "codebase": "default",
+            "runtime": "nodejs20"
+        }
+    ],
+    "emulators": {
+        "auth": {
+            "host": "0.0.0.0",
+            "port": 9099
+        },
+        "firestore": {
+            "host": "0.0.0.0",
+            "port": 8081
+        },
+        "functions": {
+            "host": "0.0.0.0",
+            "port": 5001
+        },
+        "storage": {
+            "host": "0.0.0.0",
+            "port": 9199
+        },
+        "ui": {
+            "enabled": true,
+            "host": "0.0.0.0",
+            "port": 4001
+        },
+        "singleProjectMode": true
+    },
+    "flutter": {
+        "platforms": {
+            "android": {
+                "default": {
+                    "projectId": "soulcraft-dev",
+                    "appId": "1:929456353122:android:dd9180fe00187a23be063b",
+                    "fileOutput": "android/app/google-services.json"
+                }
+            },
+            "ios": {
+                "default": {
+                    "projectId": "soulcraft-dev",
+                    "appId": "1:929456353122:ios:2d7d79769ba7e674be063b",
+                    "uploadDebugSymbols": false,
+                    "fileOutput": "ios/Runner/GoogleService-Info.plist"
+                }
+            },
+            "dart": {
+                "lib/firebase_options.dart": {
+                    "projectId": "soulcraft-dev",
+                    "configurations": {
+                        "android": "1:929456353122:android:dd9180fe00187a23be063b",
+                        "ios": "1:929456353122:ios:2d7d79769ba7e674be063b",
+                        "web": "1:929456353122:web:ffe0f020ba5b42ebbe063b"
+                    }
+                }
+            }
+        }
+    }
+}

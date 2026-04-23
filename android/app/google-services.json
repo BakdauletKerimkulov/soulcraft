@@ -1,0 +1,82 @@
+{
+  "project_info": {
+    "project_number": "929456353122",
+    "project_id": "soulcraft-dev",
+    "storage_bucket": "soulcraft-dev.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:929456353122:android:d813eef2f8cb8191be063b",
+        "android_client_info": {
+          "package_name": "com.appka.appka_flutter"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "929456353122-246vp4sn15ke8u67jmg4fvjkrp4ghup4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAdaaxWkzjd1mfIYeml9wkll5vpAMT5zYc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "929456353122-246vp4sn15ke8u67jmg4fvjkrp4ghup4.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "929456353122-s9ptr39l9m9c584h6qf3co23f35931a0.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.appka.appkaFlutter"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:929456353122:android:dd9180fe00187a23be063b",
+        "android_client_info": {
+          "package_name": "com.example.soulcraft"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "929456353122-246vp4sn15ke8u67jmg4fvjkrp4ghup4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAdaaxWkzjd1mfIYeml9wkll5vpAMT5zYc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "929456353122-246vp4sn15ke8u67jmg4fvjkrp4ghup4.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "929456353122-s9ptr39l9m9c584h6qf3co23f35931a0.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.appka.appkaFlutter"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,36 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.admin == true;
+    }
+
+    // ── Session evidence (photo checkpoints) ──
+    // Immutable evidence uploaded during task sessions.
+    match /users/{uid}/sessions/{sessionId}/{file} {
+      // Owner reads their own evidence. Admins read for moderation.
+      allow read: if request.auth != null
+        && (request.auth.uid == uid || isAdmin());
+
+      // Owner can upload new evidence files only:
+      //  - authenticated as the owner
+      //  - image content type (jpeg/png)
+      //  - max 10MB per file
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.contentType.matches('image/.*')
+        && request.resource.size < 10 * 1024 * 1024;
+
+      // Evidence is immutable — no updates or deletes.
+      allow update, delete: if false;
+    }
+
+    // ── Deny everything else ──
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
