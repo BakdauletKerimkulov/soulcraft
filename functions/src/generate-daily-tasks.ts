@@ -3,23 +3,10 @@ import { onSchedule } from "firebase-functions/scheduler";
 import * as admin from "firebase-admin";
 import { geminiApiKey } from "./core/gemini";
 import { selectTasks, UserProfile, DailyTask } from "./core/task-selection";
-import { TaskDoc } from "./core/task-schema";
+import { loadCatalog } from "./core/task-catalog";
+import { dateStringInTimezone, validateRequestedDate } from "./core/date";
 
 const db = admin.firestore();
-
-// ── Date helpers (UTC+6 Almaty) ──
-
-function todayDateString(): string {
-  const now = new Date();
-  const offset = 6 * 60 * 60 * 1000;
-  return new Date(now.getTime() + offset).toISOString().slice(0, 10);
-}
-
-function yesterdayDateString(): string {
-  const now = new Date();
-  const offset = 6 * 60 * 60 * 1000;
-  return new Date(now.getTime() + offset - 86400000).toISOString().slice(0, 10);
-}
 
 // ── Data loaders ──
 
@@ -48,15 +35,9 @@ async function loadRecentHistory(uid: string, days: number): Promise<string[]> {
       .get();
     return snap.docs.map((doc) => doc.data().taskId as string);
   } catch (e) {
-    // Index may not exist yet — treat as empty history.
     console.warn("loadRecentHistory failed, returning empty:", e);
     return [];
   }
-}
-
-async function loadCatalog(): Promise<TaskDoc[]> {
-  const snap = await db.collection("tasks").get();
-  return snap.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as TaskDoc);
 }
 
 // ══════════════════════════════════════════════
@@ -70,7 +51,18 @@ export const generateDailyTasks = onCall(
       throw new HttpsError("unauthenticated", "Login required");
     }
     const uid = req.auth.uid;
-    const date = todayDateString();
+
+    // Client sends date + timezone; fall back to Almaty if missing.
+    const timezone = (req.data?.timezone as string) || "Asia/Almaty";
+    const date = (req.data?.date as string) ||
+      dateStringInTimezone(new Date(), timezone);
+
+    if (!validateRequestedDate(date, timezone)) {
+      throw new HttpsError(
+        "invalid-argument",
+        `Requested date ${date} is too far from today in ${timezone}`
+      );
+    }
 
     const docRef = db
       .collection("users")
@@ -78,6 +70,7 @@ export const generateDailyTasks = onCall(
       .collection("dailyTasks")
       .doc(date);
 
+    // Idempotent check.
     const existing = await docRef.get();
     if (existing.exists) {
       return { date, tasks: existing.data()!.tasks, cached: true };
@@ -94,6 +87,7 @@ export const generateDailyTasks = onCall(
     await docRef.set({
       uid,
       date,
+      timezone,
       tasks,
       generatedAt: admin.firestore.FieldValue.serverTimestamp(),
       source,
@@ -104,64 +98,69 @@ export const generateDailyTasks = onCall(
 );
 
 // ══════════════════════════════════════════════
-//  2. Scheduler: generate for ALL users at 5:00 AM Almaty
+//  2. Scheduler: generate for ALL users nightly
 // ══════════════════════════════════════════════
 
 export const scheduledGenerateTasks = onSchedule(
   {
     schedule: "0 23 * * *",
-    timeZone: "Asia/Almaty",
+    timeZone: "UTC",
     secrets: [geminiApiKey],
   },
   async () => {
-    const date = todayDateString();
     const catalog = await loadCatalog();
+    let processed = 0;
 
     const usersSnap = await db
       .collection("users")
       .where("character", "!=", null)
       .get();
 
-    const batch = db.batch();
-    let count = 0;
-
     for (const userDoc of usersSnap.docs) {
       const uid = userDoc.id;
+      const userTz = (userDoc.data().timezone as string) || "Asia/Almaty";
+      const tomorrow = dateStringInTimezone(
+        new Date(Date.now() + 24 * 3600 * 1000),
+        userTz
+      );
+
       const docRef = db
         .collection("users")
         .doc(uid)
         .collection("dailyTasks")
-        .doc(date);
+        .doc(tomorrow);
 
-      const existing = await docRef.get();
-      if (existing.exists) continue;
+      try {
+        const existing = await docRef.get();
+        if (existing.exists) continue;
 
-      const character = userDoc.data().character ?? {};
-      const profile: UserProfile = {
-        personalityCode: character.personalityCode,
-        focusAspect: character.focusAspect,
-        level: character.level ?? 1,
-        stats: character.stats ?? {},
-        traitPercentages: character.traitPercentages,
-      };
+        const character = userDoc.data().character ?? {};
+        const profile: UserProfile = {
+          personalityCode: character.personalityCode,
+          focusAspect: character.focusAspect,
+          level: character.level ?? 1,
+          stats: character.stats ?? {},
+          traitPercentages: character.traitPercentages,
+        };
 
-      const recentTaskIds = await loadRecentHistory(uid, 3);
-      const { tasks, source } = await selectTasks(catalog, profile, recentTaskIds);
+        const recentIds = await loadRecentHistory(uid, 3);
+        const { tasks, source } = await selectTasks(catalog, profile, recentIds);
 
-      batch.set(docRef, {
-        uid,
-        date,
-        tasks,
-        generatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        source,
-      });
-
-      count++;
-      if (count % 400 === 0) await batch.commit();
+        await docRef.set({
+          uid,
+          date: tomorrow,
+          timezone: userTz,
+          tasks,
+          generatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          source,
+        });
+        processed++;
+      } catch (e) {
+        console.error(`Failed to generate for ${uid}:`, e);
+      }
     }
 
-    if (count % 400 !== 0) await batch.commit();
-    console.log(`Generated daily tasks for ${count} users on ${date}`);
+    console.log(`Scheduled generation: processed ${processed} users`);
   }
 );
 
@@ -172,10 +171,14 @@ export const scheduledGenerateTasks = onSchedule(
 export const scheduledExpireTasks = onSchedule(
   {
     schedule: "0 2 * * *",
-    timeZone: "Asia/Almaty",
+    timeZone: "UTC",
   },
   async () => {
-    const yesterday = yesterdayDateString();
+    const yesterday = dateStringInTimezone(
+      new Date(Date.now() - 24 * 3600 * 1000),
+      "UTC"
+    );
+
     const usersSnap = await db
       .collection("users")
       .where("character", "!=", null)
