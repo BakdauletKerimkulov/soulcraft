@@ -4,7 +4,7 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../personality_test/application/test_flow_notifier.dart';
 import '../../tasks/data/tasks_repository.dart';
-import '../../user/data/user_repository.dart';
+import '../data/character_repository.dart';
 import '../domain/gender.dart';
 import '../domain/skin_tone.dart';
 
@@ -26,7 +26,6 @@ class CharacterCreationController extends _$CharacterCreationController {
   }) async {
     final log = AppLogger('CharacterCreationController');
 
-    // Client-side validation.
     final trimmedName = name.trim();
     if (trimmedName.isEmpty || trimmedName.length > 32) {
       state = AsyncError(
@@ -47,7 +46,7 @@ class CharacterCreationController extends _$CharacterCreationController {
 
     state = const AsyncLoading();
     final result = await AsyncValue.guard(() async {
-      await ref.read(userRepositoryProvider).createCharacter(
+      await ref.read(characterRepositoryProvider).createCharacter(
             name: trimmedName,
             gender: gender.name,
             skinTone: skinTone.name,
@@ -66,8 +65,6 @@ class CharacterCreationController extends _$CharacterCreationController {
     }
 
     ref.read(testFlowProvider.notifier).reset();
-
-    // Pre-generate daily tasks.
     ref.read(tasksRepositoryProvider).loadToday().ignore();
 
     return true;

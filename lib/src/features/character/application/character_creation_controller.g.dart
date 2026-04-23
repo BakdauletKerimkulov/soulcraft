@@ -7,7 +7,7 @@ part of 'character_creation_controller.dart';
 // **************************************************************************
 
 String _$characterCreationControllerHash() =>
-    r'eb3b12caf17f63a9764340ae2a6128177ee7a7a6';
+    r'8cfd46c31365fbb86053f835fac820d9f2ef29d8';
 
 /// See also [CharacterCreationController].
 @ProviderFor(CharacterCreationController)
