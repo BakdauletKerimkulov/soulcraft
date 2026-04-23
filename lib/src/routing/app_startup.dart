@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../constants/app_theme.dart';
+import '../core/logging/app_logger.dart';
 import '../features/onboarding/data/onboarding_repository.dart';
 import '../features/tasks/data/self_report_repository.dart';
 import '../features/user/application/user_doc_sync_service.dart';
@@ -11,22 +13,58 @@ import '../utils/shared_preferences_provider.dart';
 
 part 'app_startup.g.dart';
 
-/// Awaits all async providers that must be ready before the first frame.
+/// Awaits providers that must be resolved before the first UI frame.
+///
+/// Blocking: SharedPreferences, OnboardingRepository.
+/// Fire-and-forget: UserDocSyncService.
+/// Deferred: SelfReport purge (post-first-frame, rate-limited 24h).
 @Riverpod(keepAlive: true)
 Future<void> appStartup(Ref ref) async {
+  final log = AppLogger('AppStartup');
+  log.info('Starting app initialization');
+
   ref.onDispose(() {
     ref.invalidate(onboardingRepositoryProvider);
   });
-  // SharedPreferences must be ready before anything else reads it.
+
+  // Blocking.
   await ref.watch(sharedPreferencesProvider.future);
   await ref.watch(onboardingRepositoryProvider.future);
-  // Activate auth↔Firestore sync after async deps are ready.
+
+  // Fire-and-forget — activates auth↔Firestore sync.
   ref.watch(userDocSyncServiceProvider);
-  // Fire-and-forget cleanup — no need to block the first frame.
-  ref.read(selfReportRepositoryProvider).purgeStaleEntries().ignore();
+
+  // Deferred purge — post-first-frame, at most once per 24h.
+  _schedulePurge(ref);
+
+  log.info('App initialization complete');
 }
 
-/// Wraps the main app widget — shows loading/error until startup completes.
+void _schedulePurge(Ref ref) {
+  SchedulerBinding.instance.addPostFrameCallback((_) async {
+    final log = AppLogger('SelfReportPurge');
+    try {
+      final prefs = await ref.read(sharedPreferencesProvider.future);
+      const key = 'last_self_report_purge';
+      final last = prefs.getInt(key) ?? 0;
+      final now = DateTime.now().millisecondsSinceEpoch;
+      const dayMs = 24 * 3600 * 1000;
+
+      if (now - last < dayMs) {
+        log.fine('Skipping purge — ran within 24h');
+        return;
+      }
+
+      log.info('Running stale entry purge');
+      await ref.read(selfReportRepositoryProvider).purgeStaleEntries();
+      await prefs.setInt(key, now);
+    } catch (e, st) {
+      log.warning('Purge failed (soft)', error: e, stackTrace: st);
+    }
+  });
+}
+
+/// Shows loading/error until [appStartupProvider] resolves.
 class AppStartupWidget extends ConsumerWidget {
   const AppStartupWidget({super.key, required this.onLoaded});
   final WidgetBuilder onLoaded;

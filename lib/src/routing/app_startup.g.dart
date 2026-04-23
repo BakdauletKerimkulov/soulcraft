@@ -6,9 +6,13 @@ part of 'app_startup.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$appStartupHash() => r'192fe50d043d68ef9f5b5aff4bf12dd9da5dda7e';
+String _$appStartupHash() => r'98e2aa8bb3bd3663aa603152ea0ce231aeaf3ee7';
 
-/// Awaits all async providers that must be ready before the first frame.
+/// Awaits providers that must be resolved before the first UI frame.
+///
+/// Blocking: SharedPreferences, OnboardingRepository.
+/// Fire-and-forget: UserDocSyncService.
+/// Deferred: SelfReport purge (post-first-frame, rate-limited 24h).
 ///
 /// Copied from [appStartup].
 @ProviderFor(appStartup)
