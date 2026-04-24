@@ -61,7 +61,7 @@ GoRouter appRouter(Ref ref) {
 
   final router = GoRouter(
     initialLocation: AppRoute.home,
-    debugLogDiagnostics: kDebugMode,
+    debugLogDiagnostics: false,
     refreshListenable: phase,
     redirect: (ctx, state) => _redirect(phase.value, state.matchedLocation),
     routes: _routes(),
