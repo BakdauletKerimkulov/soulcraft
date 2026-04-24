@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:health/health.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -7,9 +8,7 @@ part 'step_tracker.g.dart';
 
 /// Reads step count from HealthKit (iOS) / Health Connect (Android).
 ///
-/// Auto-disposes when no one watches — polling stops.
-/// Requests authorization on first watch. Emits updated step count
-/// every [_pollInterval] while at least one widget is subscribed.
+/// Not supported on Web — returns 0.
 @riverpod
 class StepTracker extends _$StepTracker {
   static const _pollInterval = Duration(seconds: 30);
@@ -19,6 +18,8 @@ class StepTracker extends _$StepTracker {
 
   @override
   Future<int> build() async {
+    if (kIsWeb) return 0;
+
     ref.onDispose(() {
       _timer?.cancel();
     });

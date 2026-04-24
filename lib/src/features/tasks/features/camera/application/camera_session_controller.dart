@@ -89,6 +89,13 @@ class CameraSessionController extends _$CameraSessionController {
     _config = config;
     _outcome ??= Completer<CameraSessionOutcome>();
 
+    // Camera + ML Kit not supported on Web.
+    if (kIsWeb) {
+      state = state.copyWith(status: CameraSessionStatus.failed);
+      _outcome!.complete(CameraSessionOutcome.failed);
+      return;
+    }
+
     try {
       final cameras = await availableCameras();
       if (cameras.isEmpty) {
