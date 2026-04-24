@@ -33,7 +33,7 @@ class AppLogger {
     Object? data,
   }) {
     _logger.warning(_format(message, data), error, stackTrace);
-    if (!kDebugMode && error != null) {
+    if (!kDebugMode && !kIsWeb && error != null) {
       FirebaseCrashlytics.instance.recordError(
         error,
         stackTrace,
@@ -50,7 +50,7 @@ class AppLogger {
     Object? data,
   }) {
     _logger.severe(_format(message, data), error, stackTrace);
-    if (error != null) {
+    if (!kIsWeb && error != null) {
       FirebaseCrashlytics.instance.recordError(
         error,
         stackTrace,
