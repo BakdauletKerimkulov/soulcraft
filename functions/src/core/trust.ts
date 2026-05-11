@@ -79,9 +79,12 @@ function computeDelta(flags: VerificationFlags): { delta: number; reason: string
 export function applyTrust(
   current: TrustScore,
   flags: VerificationFlags,
-  taskId: string
+  taskId: string,
+  /** 0.0–1.0: how much this task's delta affects trust. Default 1.0. */
+  trustWeight = 1.0
 ): TrustResult {
-  const { delta, reason } = computeDelta(flags);
+  const { delta: rawDelta, reason } = computeDelta(flags);
+  const delta = rawDelta * Math.max(0, Math.min(1, trustWeight));
 
   const signal: TrustSignal = {
     type: delta >= 0 ? "completion_positive" : "completion_negative",

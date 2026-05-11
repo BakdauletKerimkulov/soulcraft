@@ -9,6 +9,8 @@ export interface SessionData {
   checkpointAnswers: Record<string, string>;
   /** Answers from previous completion of the same task (null if first time). */
   previousAnswers: Record<string, string> | null;
+  /** 0.0–1.0 confidence from camera posture analysis (camera tasks only). */
+  cameraConfidence?: number;
 }
 
 export interface SelfReportRules {
@@ -22,6 +24,8 @@ export interface TaskRules {
   checkpointCount: number;
   /** Optional — present for multi-tap self-report tasks (e.g. water x8). */
   selfReport?: SelfReportRules;
+  /** True if this is a camera-verified task. */
+  isCamera?: boolean;
 }
 
 export interface VerificationFlags {
@@ -29,6 +33,8 @@ export interface VerificationFlags {
   duplicateAnswer: boolean;
   manyBackgroundExits: boolean;
   passedAllCheckpoints: boolean;
+  /** Camera task submitted without valid posture confidence. */
+  lowCameraConfidence: boolean;
 }
 
 export interface VerificationResult {
@@ -68,6 +74,9 @@ export function verifySession(
       Object.keys(session.checkpointAnswers ?? {}).length > 0 &&
       JSON.stringify(session.previousAnswers) ===
         JSON.stringify(session.checkpointAnswers),
+    lowCameraConfidence:
+      !!rules.isCamera &&
+      (session.cameraConfidence == null || session.cameraConfidence < 0.5),
   };
 
   let confidence = 1.0;
@@ -75,6 +84,7 @@ export function verifySession(
   if (flags.manyBackgroundExits) confidence -= 0.2;
   if (flags.duplicateAnswer) confidence -= 0.2;
   if (!flags.passedAllCheckpoints) confidence -= 0.3;
+  if (flags.lowCameraConfidence) confidence -= 0.3;
   confidence = Math.max(0.0, confidence);
 
   return { flags, confidence };

@@ -20,7 +20,8 @@ const VALID_FOCUS_ASPECTS = new Set([
   "focus", "communication", "creativity", "health", "family", "balance",
 ]);
 
-function validateName(name: string): string | null {
+/** @internal Exported for testing. */
+export function validateName(name: string): string | null {
   const trimmed = name.trim();
   if (trimmed.length === 0) return "Name required";
   if (trimmed.length > 32) return "Name too long (max 32 chars)";
@@ -30,7 +31,8 @@ function validateName(name: string): string | null {
   return null;
 }
 
-function deriveHeroType(code: string | undefined, pct?: Record<string, number>): HeroType {
+/** @internal Exported for testing. */
+export function deriveHeroType(code: string | undefined, pct?: Record<string, number>): HeroType {
   // If we have trait percentages, pick dominant trait.
   if (pct && Object.keys(pct).length > 0) {
     const entries = Object.entries(pct).sort((a, b) => b[1] - a[1]);
@@ -52,7 +54,8 @@ function deriveHeroType(code: string | undefined, pct?: Record<string, number>):
   return "scholar";
 }
 
-function computeStats(pct: Record<string, number> | undefined) {
+/** @internal Exported for testing. */
+export function computeStats(pct: Record<string, number> | undefined) {
   if (!pct) {
     return { focus: 10, communication: 10, creativity: 10, physical: 10, family: 10 };
   }

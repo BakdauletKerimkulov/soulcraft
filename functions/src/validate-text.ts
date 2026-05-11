@@ -340,7 +340,8 @@ async function generateFollowUp(
   }
 }
 
-function buildValidationPrompt(
+/** @internal Exported for testing. */
+export function buildValidationPrompt(
   config: AiConfig,
   text: string,
   followUp?: { question: string; answer: string }
@@ -371,7 +372,8 @@ function buildValidationPrompt(
  * Break user text into numbered lines so the model can easily count and
  * cross-reference items when `expectedItemCount` is set.
  */
-function formatAsNumberedList(text: string): string {
+/** @internal Exported for testing. */
+export function formatAsNumberedList(text: string): string {
   const items = text
     .split(/\r?\n/)
     .map((line) => line.trim())

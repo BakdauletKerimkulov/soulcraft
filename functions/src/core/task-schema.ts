@@ -77,6 +77,8 @@ export interface TaskDoc {
   selfReportPrompt?: string;
   selfReportCooldown?: number;
   selfReportTarget?: number;
+  /** 0.0–1.0: how much this task affects trust delta. Default 1.0. */
+  selfReportTrustWeight?: number;
 
   // ── Camera params ──
   holdDuration?: number;

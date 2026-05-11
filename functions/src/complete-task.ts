@@ -1,5 +1,6 @@
 import { onCall, HttpsError } from "firebase-functions/https";
 import * as admin from "firebase-admin";
+import * as crypto from "crypto";
 import { verifySession } from "./core/verification";
 import { applyRewards } from "./core/progression";
 import {
@@ -26,6 +27,8 @@ interface CompleteTaskRequest {
   backgroundExits: number;
   sessionId?: string;
   events?: EvidenceEventPayload[];
+  /** 0.0–1.0 confidence from camera posture analysis (camera tasks only). */
+  cameraConfidence?: number;
 }
 
 export const completeTask = onCall(async (req) => {
@@ -36,7 +39,7 @@ export const completeTask = onCall(async (req) => {
 
   const {
     taskId, date, checkpointAnswers, sessionDurationSeconds,
-    backgroundExits, sessionId, events,
+    backgroundExits, sessionId, events, cameraConfidence,
   } = req.data as CompleteTaskRequest;
 
   if (!taskId || !date) {
@@ -51,17 +54,57 @@ export const completeTask = onCall(async (req) => {
   }
 
   // Load previous answers for duplicate detection (outside tx — it's a query).
-  const lastCompletionSnap = await db
-    .collection("users").doc(uid)
-    .collection("taskProgress")
-    .where("taskId", "==", taskId)
-    .where("completed", "==", true)
-    .orderBy("completedAt", "desc")
-    .limit(1)
-    .get();
-  const previousAnswers = lastCompletionSnap.empty
-    ? null
-    : (lastCompletionSnap.docs[0].data().checkpointAnswers ?? null);
+  // Gracefully degrade if the composite index is not yet built.
+  let previousAnswers: Record<string, string> | null = null;
+  try {
+    const lastCompletionSnap = await db
+      .collection("users").doc(uid)
+      .collection("taskProgress")
+      .where("taskId", "==", taskId)
+      .where("completed", "==", true)
+      .orderBy("completedAt", "desc")
+      .limit(1)
+      .get();
+    previousAnswers = lastCompletionSnap.empty
+      ? null
+      : (lastCompletionSnap.docs[0].data().checkpointAnswers ?? null);
+  } catch (e) {
+    console.warn("Could not load previous answers (index may be building):", e);
+  }
+
+  // ── AI validation gate: if task has aiConfig, require a valid cache entry ──
+  if (task.aiConfig && checkpointAnswers && Object.keys(checkpointAnswers).length > 0) {
+    const promptHash = crypto.createHash("sha256")
+      .update(task.aiConfig.systemPrompt)
+      .digest("hex")
+      .slice(0, 12);
+
+    // Check at least one checkpoint answer has a valid cache entry.
+    const answerTexts = Object.values(checkpointAnswers);
+    let hasValidCache = false;
+    for (const text of answerTexts) {
+      const normalised = [
+        taskId,
+        Object.keys(checkpointAnswers)[answerTexts.indexOf(text)] ?? "",
+        text.trim().replace(/\s+/g, " "),
+        "",
+        promptHash,
+      ].join("|");
+      const cacheKey = crypto.createHash("sha256").update(normalised).digest("hex");
+      const cacheSnap = await db.collection("validationCache").doc(cacheKey).get();
+      if (cacheSnap.exists && cacheSnap.data()?.valid === true) {
+        hasValidCache = true;
+        break;
+      }
+    }
+
+    if (!hasValidCache) {
+      throw new HttpsError(
+        "failed-precondition",
+        "Text answer was not validated by AI. Please submit your answer for review first."
+      );
+    }
+  }
 
   // ── Transaction: all reads first, then all writes ──
   const result = await db.runTransaction(async (tx) => {
@@ -85,12 +128,15 @@ export const completeTask = onCall(async (req) => {
     const hasSelfReport =
       typeof task.selfReportTarget === "number" && task.selfReportTarget > 1;
 
+    const isCamera = task.verificationType === "camera";
+
     const { flags, confidence } = verifySession(
-      { sessionDurationSeconds, backgroundExits, checkpointAnswers, previousAnswers },
+      { sessionDurationSeconds, backgroundExits, checkpointAnswers, previousAnswers, cameraConfidence },
       {
         durationSeconds: task.durationSeconds ?? 0,
         maxBackgroundExits: task.maxBgExits ?? 2,
         checkpointCount: (task.checkpoints ?? []).length,
+        isCamera,
         selfReport: hasSelfReport
           ? {
               cooldownSeconds: task.selfReportCooldown ?? 0,
@@ -123,7 +169,13 @@ export const completeTask = onCall(async (req) => {
     );
 
     // ── Trust ──
-    const { newTrust, delta: trustDelta } = applyTrust(currentTrust, flags, taskId);
+    const selfReportTrustWeight =
+      typeof task.selfReportTrustWeight === "number"
+        ? task.selfReportTrustWeight
+        : 1.0;
+    const { newTrust, delta: trustDelta } = applyTrust(
+      currentTrust, flags, taskId, selfReportTrustWeight
+    );
 
     // ── Writes ──
 

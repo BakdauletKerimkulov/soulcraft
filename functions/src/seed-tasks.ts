@@ -69,8 +69,9 @@ const tasks: TaskDoc[] = [
     verificationLevel: "basic",
     checkpoints: [],
     selfReportPrompt: "Выпей стакан воды",
-    selfReportCooldown: 600,
+    selfReportCooldown: 0,
     selfReportTarget: 8,
+    selfReportTrustWeight: 0.3,
   },
 
   // ══ Фокус ══
@@ -365,8 +366,9 @@ const tasks: TaskDoc[] = [
     verificationLevel: "basic",
     checkpoints: [],
     selfReportPrompt: "Выпей стакан воды",
-    selfReportCooldown: 600,
+    selfReportCooldown: 0,
     selfReportTarget: 8,
+    selfReportTrustWeight: 0.3,
   },
   {
     id: "habit_gratitude",

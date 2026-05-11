@@ -125,7 +125,8 @@ export const suggestHabits = onCall(async (req) => {
   };
 });
 
-function findWeakestStatCategory(
+/** @internal Exported for testing. */
+export function findWeakestStatCategory(
   stats: Record<string, number>
 ): TaskCategory | null {
   let minStat = Infinity;
