@@ -1,3 +1,5 @@
+import 'dart:developer' as dev;
+
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
@@ -72,13 +74,13 @@ void initAppLogging() {
 
   Logger.root.onRecord.listen((record) {
     if (kDebugMode) {
-      debugPrint('[${record.level.name}] ${record.loggerName}: ${record.message}');
-      if (record.error != null) {
-        debugPrint('  error: ${record.error}');
-      }
-      if (record.stackTrace != null) {
-        debugPrint('  stack: ${record.stackTrace}');
-      }
+      dev.log(
+        record.message,
+        name: record.loggerName,
+        level: record.level.value,
+        error: record.error,
+        stackTrace: record.stackTrace,
+      );
     }
   });
 }

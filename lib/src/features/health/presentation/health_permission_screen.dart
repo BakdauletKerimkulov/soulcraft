@@ -9,17 +9,35 @@ import '../../../constants/app_theme.dart';
 import '../../../localization/string_hardcoded.dart';
 import '../application/health_permission_controller.dart';
 
-/// Asks for HealthKit / Health Connect access on first launch.
+/// Asks for HealthKit / Health Connect access.
 ///
-/// Shown once after character creation (tracked via persistent flag in
-/// [UserRepository]). User can allow or skip — in both cases the flag is set.
-class HealthPermissionScreen extends ConsumerWidget {
+/// Permission is mandatory — the app will not proceed until the user grants
+/// access. Shown after character creation, persisted via SharedPreferences.
+class HealthPermissionScreen extends ConsumerStatefulWidget {
   const HealthPermissionScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final ctrl = ref.read(healthPermissionControllerProvider.notifier);
+  ConsumerState<HealthPermissionScreen> createState() =>
+      _HealthPermissionScreenState();
+}
 
+class _HealthPermissionScreenState
+    extends ConsumerState<HealthPermissionScreen> {
+  bool _denied = false;
+
+  Future<void> _requestPermission() async {
+    final ctrl = ref.read(healthPermissionControllerProvider.notifier);
+    final granted = await ctrl.request();
+    if (!mounted) return;
+    if (granted) {
+      context.go('/');
+    } else {
+      setState(() => _denied = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       body: GradientBackground(
         child: SafeArea(
@@ -82,12 +100,23 @@ class HealthPermissionScreen extends ConsumerWidget {
                   icon: Icons.settings_outlined,
                   text: 'Можно отключить в настройках системы',
                 ),
+                if (_denied) ...[
+                  gapH24,
+                  Text(
+                    'Доступ не предоставлен. Разреши доступ к данным '
+                            'Здоровья в настройках устройства и попробуй снова.'
+                        .hardcoded,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: AppColors.orange400,
+                      fontSize: 14,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
                 const Spacer(),
                 GradientButton(
-                  onPressed: () async {
-                    await ctrl.request();
-                    if (context.mounted) context.go('/');
-                  },
+                  onPressed: _requestPermission,
                   padding: const EdgeInsets.symmetric(vertical: Sizes.p16),
                   child: Text(
                     'Разрешить доступ'.hardcoded,
@@ -95,19 +124,6 @@ class HealthPermissionScreen extends ConsumerWidget {
                       color: Colors.white,
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                gapH12,
-                TextButton(
-                  onPressed: () {
-                    ctrl.skip();
-                  },
-                  child: Text(
-                    'Пропустить'.hardcoded,
-                    style: const TextStyle(
-                      color: AppColors.purple300,
-                      fontSize: 15,
                     ),
                   ),
                 ),

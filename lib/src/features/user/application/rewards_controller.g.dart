@@ -6,7 +6,7 @@ part of 'rewards_controller.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$rewardsControllerHash() => r'9b15d92d166e022be88aaeb0b6934e4d70c10c31';
+String _$rewardsControllerHash() => r'176ac3016296277c082c63a92e3416bf9d374fc0';
 
 /// Controller for economy & progression: coins, exp, stats.
 ///

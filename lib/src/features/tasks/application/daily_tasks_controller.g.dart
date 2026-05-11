@@ -6,7 +6,7 @@ part of 'daily_tasks_controller.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$dailyTasksHash() => r'2ce5b668cf5715b14bd5d0e3d164404953ca907a';
+String _$dailyTasksHash() => r'1486b1f5becba2ecc699a2a30cd2725edf33b3d4';
 
 /// Loads today's personalised daily tasks from the server.
 ///

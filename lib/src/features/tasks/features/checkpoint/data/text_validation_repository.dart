@@ -2,6 +2,8 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../../../core/firebase/firebase_providers.dart';
+
 import '../domain/checkpoint_result.dart';
 
 part 'text_validation_repository.g.dart';
@@ -48,4 +50,4 @@ class TextValidationRepository {
 
 @Riverpod(keepAlive: true)
 TextValidationRepository textValidationRepository(Ref ref) =>
-    TextValidationRepository(FirebaseFunctions.instanceFor(region: 'asia-south1'));
+    TextValidationRepository(FirebaseFunctions.instanceFor(region: kCloudFunctionsRegion));

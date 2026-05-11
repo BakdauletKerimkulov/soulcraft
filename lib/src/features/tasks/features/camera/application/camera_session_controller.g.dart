@@ -7,7 +7,7 @@ part of 'camera_session_controller.dart';
 // **************************************************************************
 
 String _$cameraSessionControllerHash() =>
-    r'68699cd4fb47e1e5aa4f807b67a849bbb2e822ef';
+    r'4843649b02de8842a122ea4727514b3e02c26e7a';
 
 /// See also [CameraSessionController].
 @ProviderFor(CameraSessionController)

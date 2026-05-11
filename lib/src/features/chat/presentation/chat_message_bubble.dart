@@ -41,7 +41,7 @@ class ChatMessageBubble extends StatelessWidget {
                 ),
                 gapH4,
                 Container(
-                  padding: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.all(Sizes.p10),
                   decoration: BoxDecoration(
                     color: isOwn
                         ? AppColors.primary.withValues(alpha: 0.25)

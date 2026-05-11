@@ -7,15 +7,15 @@ part of 'health_permission_controller.dart';
 // **************************************************************************
 
 String _$healthPermissionControllerHash() =>
-    r'c219b270730b42c216848f27373b3aa5f5f9a903';
+    r'7b7ac3b697decc40504c88278b9c0f1cd1204bff';
 
-/// Tracks whether the user has granted HealthKit / Health Connect access.
+/// Tracks whether the user has **granted** HealthKit / Health Connect access.
 ///
-/// Queries the system directly — no local persistence needed.
-/// On web, health APIs are unavailable so we skip automatically.
+/// Permission is mandatory — the app will not proceed past the health
+/// permission screen until access is granted. The granted state is persisted
+/// in SharedPreferences so the dialog is only shown once.
 ///
-/// `state == true` — permission granted or user has been asked.
-/// `state == false` — not yet asked; app should route to permission screen.
+/// On web, health APIs are unavailable so we return granted automatically.
 ///
 /// Copied from [HealthPermissionController].
 @ProviderFor(HealthPermissionController)

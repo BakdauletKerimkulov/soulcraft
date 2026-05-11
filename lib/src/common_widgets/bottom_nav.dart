@@ -34,7 +34,7 @@ class AppShell extends StatelessWidget {
           top: false,
           child: Padding(
             padding: const EdgeInsets.symmetric(
-              vertical: 6,
+              vertical: Sizes.p6,
               horizontal: Sizes.p4,
             ),
             child: Row(

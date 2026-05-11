@@ -4,6 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../domain/evidence_log.dart';
 import '../../../domain/task.dart';
+import '../../checkpoint/domain/checkpoint_type.dart';
 import '../domain/session_rules.dart';
 import '../domain/task_session.dart';
 import 'session_evidence_logger.dart';
@@ -48,13 +49,26 @@ class TaskSessionNotifier extends _$TaskSessionNotifier {
     if (_disposed) return;
     _task = task;
     _config = task.verification;
-    _outcome ??= Completer<TaskSessionResult>();
+    _timer?.cancel();
+    _outcome = Completer<TaskSessionResult>();
     _elapsedSeconds = 0;
     _bgSeconds = 0;
     _answers.clear();
+    final checkpoints = _config.checkpoints.isNotEmpty
+        ? _config.checkpoints
+        : [
+            SessionCheckpoint(
+              id: 'default',
+              type: _config is InteractionVerification &&
+                      (_config as InteractionVerification).requiresMedia
+                  ? CheckpointType.photo
+                  : CheckpointType.text,
+              prompt: task.description ?? task.title,
+            ),
+          ];
     _pendingCheckpoints
       ..clear()
-      ..addAll(_config.checkpoints);
+      ..addAll(checkpoints);
 
     _evidence = SessionEvidenceLogger(
       sessionId: '${task.id}_${DateTime.now().millisecondsSinceEpoch}',

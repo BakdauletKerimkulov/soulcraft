@@ -129,7 +129,7 @@ class ProfileScreen extends ConsumerWidget {
               style: const TextStyle(color: AppColors.red400),
             ),
             style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 14),
+              padding: const EdgeInsets.symmetric(vertical: Sizes.p14),
               side: BorderSide(color: AppColors.red400.withValues(alpha: 0.3)),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),

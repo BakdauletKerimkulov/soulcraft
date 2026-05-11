@@ -1,11 +1,11 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:soulcraft/src/routing/not_found_screen.dart';
 
 import '../common_widgets/bottom_nav.dart';
-import '../constants/app_theme.dart';
+import '../core/logging/app_logger.dart';
 import '../features/auth/presentation/sign_in_screen.dart';
 import '../features/character/presentation/character_creation_screen.dart';
 import '../features/character/presentation/character_screen.dart';
@@ -20,11 +20,10 @@ import '../features/personality_test/presentation/test_results_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
 import '../features/shop/presentation/shop_screen.dart';
 import '../features/subscription/presentation/subscription_screen.dart';
-import '../features/tasks/features/camera/presentation/camera_session_screen.dart';
 import '../features/tasks/domain/task.dart';
-import '../features/tasks/presentation/tasks_screen.dart';
+import '../features/tasks/features/camera/presentation/camera_session_screen.dart';
 import '../features/tasks/features/session/presentation/task_session_screen.dart';
-import '../core/logging/app_logger.dart';
+import '../features/tasks/presentation/tasks_screen.dart';
 import 'app_phase.dart';
 
 part 'app_router.g.dart';
@@ -65,7 +64,7 @@ GoRouter appRouter(Ref ref) {
     refreshListenable: phase,
     redirect: (ctx, state) => _redirect(phase.value, state.matchedLocation),
     routes: _routes(),
-    errorBuilder: (_, state) => _NotFoundScreen(uri: state.uri.toString()),
+    errorBuilder: (_, state) => NotFoundScreen(uri: state.uri.toString()),
   );
 
   ref.onDispose(router.dispose);
@@ -87,8 +86,7 @@ String? _redirect(AppPhase phase, String loc) {
   };
 }
 
-String? _ifNotAt(String loc, String target) =>
-    loc == target ? null : target;
+String? _ifNotAt(String loc, String target) => loc == target ? null : target;
 
 String? _ifNotStartingWith(String loc, String prefix) =>
     loc.startsWith(prefix) ? null : prefix;
@@ -108,151 +106,109 @@ String? _awayFromOnboarding(String loc) {
 // ── Routes ──
 
 List<RouteBase> _routes() => [
-      GoRoute(
-        path: AppRoute.onboarding,
-        builder: (_, __) => const OnboardingScreen(),
-      ),
-      GoRoute(
-        path: AppRoute.signIn,
-        builder: (_, __) => const SignInScreen(),
-      ),
-      GoRoute(
-        path: AppRoute.test,
-        builder: (_, __) => const PersonalityTestScreen(),
+  GoRoute(
+    path: AppRoute.onboarding,
+    builder: (_, __) => const OnboardingScreen(),
+  ),
+  GoRoute(path: AppRoute.signIn, builder: (_, __) => const SignInScreen()),
+  GoRoute(
+    path: AppRoute.test,
+    builder: (_, __) => const PersonalityTestScreen(),
+    routes: [
+      GoRoute(path: 'results', builder: (_, __) => const TestResultsScreen()),
+      GoRoute(path: 'pick-focus', builder: (_, __) => const PickFocusScreen()),
+    ],
+  ),
+  GoRoute(
+    path: AppRoute.characterCreation,
+    builder: (_, __) => const CharacterCreationScreen(),
+  ),
+  GoRoute(
+    path: AppRoute.healthPermission,
+    builder: (_, __) => const HealthPermissionScreen(),
+  ),
+  StatefulShellRoute.indexedStack(
+    builder: (ctx, state, navShell) => AppShell(navigationShell: navShell),
+    branches: [
+      StatefulShellBranch(
         routes: [
           GoRoute(
-            path: 'results',
-            builder: (_, __) => const TestResultsScreen(),
+            path: AppRoute.home,
+            pageBuilder: (_, __) => const NoTransitionPage(child: HomeScreen()),
           ),
+        ],
+      ),
+      StatefulShellBranch(
+        routes: [
           GoRoute(
-            path: 'pick-focus',
-            builder: (_, __) => const PickFocusScreen(),
-          ),
-        ],
-      ),
-      GoRoute(
-        path: AppRoute.characterCreation,
-        builder: (_, __) => const CharacterCreationScreen(),
-      ),
-      GoRoute(
-        path: AppRoute.healthPermission,
-        builder: (_, __) => const HealthPermissionScreen(),
-      ),
-      StatefulShellRoute.indexedStack(
-        builder: (ctx, state, navShell) =>
-            AppShell(navigationShell: navShell),
-        branches: [
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: AppRoute.home,
-              pageBuilder: (_, __) =>
-                  const NoTransitionPage(child: HomeScreen()),
-            ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: AppRoute.tasks,
-              pageBuilder: (_, __) =>
-                  const NoTransitionPage(child: TasksScreen()),
-              routes: [
-                GoRoute(
-                  path: 'session',
-                  // Type-safe extra guard.
-                  redirect: (_, state) =>
-                      state.extra is Task ? null : AppRoute.tasks,
-                  builder: (_, state) =>
-                      TaskSessionScreen(task: state.extra! as Task),
-                ),
-                GoRoute(
-                  path: 'camera',
-                  redirect: (_, state) =>
-                      state.extra is CameraSessionArgs
-                          ? null
-                          : AppRoute.tasks,
-                  builder: (_, state) {
-                    final args = state.extra! as CameraSessionArgs;
-                    return CameraSessionScreen(
-                      taskTitle: args.taskTitle,
-                      holdSeconds: args.holdSeconds,
-                      threshold: args.threshold,
-                    );
-                  },
-                ),
-              ],
-            ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: AppRoute.shop,
-              pageBuilder: (_, __) =>
-                  const NoTransitionPage(child: ShopScreen()),
-              routes: [
-                GoRoute(
-                  path: 'subscription',
-                  builder: (_, __) => const SubscriptionScreen(),
-                ),
-              ],
-            ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: AppRoute.clan,
-              pageBuilder: (_, __) =>
-                  const NoTransitionPage(child: ClanScreen()),
-              routes: [
-                GoRoute(
-                  path: 'chat',
-                  builder: (_, __) => const ChatScreen(),
-                ),
-              ],
-            ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: AppRoute.character,
-              pageBuilder: (_, __) =>
-                  const NoTransitionPage(child: CharacterScreen()),
-              routes: [
-                GoRoute(
-                  path: 'profile',
-                  builder: (_, __) => const ProfileScreen(),
-                ),
-              ],
-            ),
-          ]),
-        ],
-      ),
-    ];
-
-class _NotFoundScreen extends StatelessWidget {
-  const _NotFoundScreen({required this.uri});
-  final String uri;
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      home: Scaffold(
-        backgroundColor: AppColors.background,
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.error_outline, size: 48, color: Colors.white70),
-              const SizedBox(height: 12),
-              Text(
-                'Страница не найдена: $uri',
-                style: const TextStyle(color: Colors.white),
+            path: AppRoute.tasks,
+            pageBuilder: (_, __) =>
+                const NoTransitionPage(child: TasksScreen()),
+            routes: [
+              GoRoute(
+                path: 'session',
+                // Type-safe extra guard.
+                redirect: (_, state) =>
+                    state.extra is Task ? null : AppRoute.tasks,
+                builder: (_, state) =>
+                    TaskSessionScreen(task: state.extra! as Task),
               ),
-              const SizedBox(height: 12),
-              ElevatedButton(
-                onPressed: () => Navigator.of(context).pushReplacementNamed('/'),
-                child: const Text('На главную'),
+              GoRoute(
+                path: 'camera',
+                redirect: (_, state) =>
+                    state.extra is CameraSessionArgs ? null : AppRoute.tasks,
+                builder: (_, state) {
+                  final args = state.extra! as CameraSessionArgs;
+                  return CameraSessionScreen(
+                    taskTitle: args.taskTitle,
+                    holdSeconds: args.holdSeconds,
+                  );
+                },
               ),
             ],
           ),
-        ),
+        ],
       ),
-    );
-  }
-}
+      StatefulShellBranch(
+        routes: [
+          GoRoute(
+            path: AppRoute.shop,
+            pageBuilder: (_, __) => const NoTransitionPage(child: ShopScreen()),
+            routes: [
+              GoRoute(
+                path: 'subscription',
+                builder: (_, __) => const SubscriptionScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
+      StatefulShellBranch(
+        routes: [
+          GoRoute(
+            path: AppRoute.clan,
+            pageBuilder: (_, __) => const NoTransitionPage(child: ClanScreen()),
+            routes: [
+              GoRoute(path: 'chat', builder: (_, __) => const ChatScreen()),
+            ],
+          ),
+        ],
+      ),
+      StatefulShellBranch(
+        routes: [
+          GoRoute(
+            path: AppRoute.character,
+            pageBuilder: (_, __) =>
+                const NoTransitionPage(child: CharacterScreen()),
+            routes: [
+              GoRoute(
+                path: 'profile',
+                builder: (_, __) => const ProfileScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  ),
+];

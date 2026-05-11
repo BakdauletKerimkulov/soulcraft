@@ -26,15 +26,15 @@ Future<void> main() async {
           FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
           return true;
         };
-        await FirebaseCrashlytics.instance
-            .setCrashlyticsCollectionEnabled(!kDebugMode);
+        await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
+          !kDebugMode,
+        );
       }
 
       initAppLogging();
 
       final bootstrap = AppBootstrap();
       final container = bootstrap.createContainer();
-      await bootstrap.initServices(container);
       final root = bootstrap.createRootWidget(container: container);
 
       runApp(root);

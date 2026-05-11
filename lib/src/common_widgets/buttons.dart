@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_sizes.dart';
 import '../constants/app_theme.dart';
+import 'tap_scale.dart';
 
 /// Full-width filled button for primary actions ("Начать", "Выполнить").
 class PrimaryButton extends StatelessWidget {
@@ -37,7 +38,9 @@ class PrimaryButton extends StatelessWidget {
       child: child,
     );
 
-    return expand ? SizedBox(width: double.infinity, child: button) : button;
+    final result =
+        expand ? SizedBox(width: double.infinity, child: button) : button;
+    return onPressed != null ? TapScale(child: result) : result;
   }
 }
 
@@ -66,7 +69,7 @@ class SecondaryButton extends StatelessWidget {
       textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
     );
 
-    return SizedBox(
+    final button = SizedBox(
       width: double.infinity,
       child: icon != null
           ? OutlinedButton.icon(
@@ -81,6 +84,7 @@ class SecondaryButton extends StatelessWidget {
               child: child,
             ),
     );
+    return onPressed != null ? TapScale(child: button) : button;
   }
 }
 

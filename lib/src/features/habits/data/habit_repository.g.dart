@@ -6,7 +6,7 @@ part of 'habit_repository.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$habitRepositoryHash() => r'dec6e15aef4a74ffe73d4d4731bed1850eb55b07';
+String _$habitRepositoryHash() => r'd21454e016ad2298173e1b78dd6067565735b12c';
 
 /// See also [habitRepository].
 @ProviderFor(habitRepository)

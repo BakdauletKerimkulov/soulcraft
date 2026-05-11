@@ -18,14 +18,14 @@ class RewardsController extends _$RewardsController {
     final c = ref.read(userDocProvider).valueOrNull?.character;
     if (c == null) return;
     var updated = c.copyWith(coins: c.coins + coins);
-    updated = _addExp(updated, exp);
+    updated = addExp(updated, exp);
     await _save(updated);
   }
 
   Future<void> bumpStat(TaskCategory category, int n) async {
     final c = ref.read(userDocProvider).valueOrNull?.character;
     if (c == null) return;
-    await _save(c.copyWith(stats: _bumpStat(c.stats, category, n)));
+    await _save(c.copyWith(stats: computeStatBump(c.stats, category, n)));
   }
 
   Future<void> _save(Character updated) async {
@@ -35,7 +35,8 @@ class RewardsController extends _$RewardsController {
 
   // ── Helpers ──
 
-  static Character _addExp(Character c, int n) {
+  /// @internal Exported for testing.
+  static Character addExp(Character c, int n) {
     var exp = c.exp + n;
     var level = c.level;
     while (exp >= level * 100) {
@@ -45,7 +46,8 @@ class RewardsController extends _$RewardsController {
     return c.copyWith(exp: exp, level: level);
   }
 
-  static Stats _bumpStat(Stats s, TaskCategory cat, int n) {
+  /// @internal Exported for testing.
+  static Stats computeStatBump(Stats s, TaskCategory cat, int n) {
     return switch (cat) {
       TaskCategory.focus => s.copyWith(focus: (s.focus + n).clamp(0, 100)),
       TaskCategory.communication => s.copyWith(

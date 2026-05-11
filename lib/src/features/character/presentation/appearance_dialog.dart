@@ -124,7 +124,7 @@ void showAppearanceDialog(
                       }.entries
                       .map(
                         (e) => Padding(
-                          padding: const EdgeInsets.only(right: 10),
+                          padding: const EdgeInsets.only(right: Sizes.p10),
                           child: GestureDetector(
                             onTap: () => setSt(() => tone = e.key),
                             child: Container(

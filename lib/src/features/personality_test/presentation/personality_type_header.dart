@@ -31,7 +31,7 @@ class PersonalityTypeHeader extends StatelessWidget {
           ),
           gapH12,
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: Sizes.p14, vertical: Sizes.p6),
             decoration: BoxDecoration(
               color: Color(groupColors[group] ?? 0xFFA855F7).withValues(alpha: 0.3),
               borderRadius: BorderRadius.circular(20),

@@ -28,7 +28,7 @@ class FocusAspectCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: Sizes.p10),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(18),
@@ -72,7 +72,7 @@ class FocusAspectCard extends StatelessWidget {
                         if (isWeak)
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
+                                horizontal: Sizes.p6, vertical: 2),
                             decoration: BoxDecoration(
                               color: AppColors.orange400.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(6),

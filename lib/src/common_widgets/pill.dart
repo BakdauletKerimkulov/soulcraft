@@ -12,7 +12,7 @@ class Pill extends StatelessWidget {
     required this.child,
     required this.bg,
     required this.border,
-    this.padding = const EdgeInsets.symmetric(horizontal: Sizes.p12, vertical: 6),
+    this.padding = const EdgeInsets.symmetric(horizontal: Sizes.p12, vertical: Sizes.p6),
   });
   @override
   Widget build(BuildContext context) {

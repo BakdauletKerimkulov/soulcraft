@@ -6,10 +6,10 @@ part of 'habits_controller.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$activeHabitsHash() => r'f90d09bd3915adff35fddd791752b73590dea564';
+String _$activeHabitsHash() => r'fd27d2ae44f263bd829457db660a622a4ae1d43a';
 
-/// Streams the current user's active habits from Firestore, transforms
-/// documents into [ActiveHabit] models, and exposes them to the UI.
+/// Streams the current user's active habits from Firestore via [HabitRepository],
+/// transforms documents into [ActiveHabit] models, and exposes them to the UI.
 ///
 /// Copied from [activeHabits].
 @ProviderFor(activeHabits)

@@ -3,17 +3,42 @@ import 'package:flutter/material.dart';
 /// Constant sizes to be used in the app (paddings, gaps, rounded corners etc.)
 class Sizes {
   static const p4 = 4.0;
+  static const p6 = 6.0;
   static const p8 = 8.0;
+  static const p10 = 10.0;
   static const p12 = 12.0;
+  static const p14 = 14.0;
   static const p16 = 16.0;
   static const p20 = 20.0;
   static const p24 = 24.0;
+  static const p28 = 28.0;
   static const p32 = 32.0;
+  static const p36 = 36.0;
   static const p40 = 40.0;
   static const p48 = 48.0;
+  static const p52 = 52.0;
+  static const p56 = 56.0;
   static const p64 = 64.0;
-
+  static const p72 = 72.0;
+  static const p80 = 80.0;
   static const p96 = 96.0;
+  static const p100 = 100.0;
+  static const p130 = 130.0;
+  static const p140 = 140.0;
+  static const p200 = 200.0;
+
+  // Icon sizes
+  static const iconSm = 18.0;
+  static const iconMd = 20.0;
+  static const iconLg = 24.0;
+  static const iconXl = 56.0;
+
+  // Border radii
+  static const radiusSm = 6.0;
+  static const radiusMd = 12.0;
+  static const radiusLg = 16.0;
+  static const radiusXl = 20.0;
+  static const radiusRound = 999.0;
 }
 
 /// Constant gap widths

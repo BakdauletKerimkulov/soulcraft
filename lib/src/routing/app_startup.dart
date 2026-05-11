@@ -3,6 +3,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../constants/app_sizes.dart';
 import '../constants/app_theme.dart';
 import '../core/logging/app_logger.dart';
 import '../features/onboarding/data/onboarding_repository.dart';
@@ -116,12 +117,12 @@ class _ErrorScreen extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(Icons.cloud_off, color: Colors.white70, size: 48),
-              const SizedBox(height: 16),
+              gapH16,
               Text(
                 'Не удалось запустить приложение'.hardcoded,
                 style: const TextStyle(color: Colors.white),
               ),
-              const SizedBox(height: 16),
+              gapH16,
               ElevatedButton(
                 onPressed: onRetry,
                 child: Text('Повторить'.hardcoded),

@@ -21,7 +21,7 @@ class SettingsRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: Sizes.p16, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: Sizes.p16, vertical: Sizes.p14),
         decoration: const BoxDecoration(
           border: Border(top: BorderSide(color: Color(0x33A855F7))),
         ),
@@ -34,7 +34,7 @@ class SettingsRow extends StatelessWidget {
             if (trailing != null)
               Container(
                 margin: const EdgeInsets.only(right: Sizes.p8),
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: Sizes.p6, vertical: 2),
                 decoration: BoxDecoration(
                   color: AppColors.amber400,
                   borderRadius: BorderRadius.circular(4),

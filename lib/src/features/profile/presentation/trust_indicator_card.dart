@@ -65,7 +65,7 @@ class TrustIndicatorCard extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: Sizes.p12,
-                  vertical: 4,
+                  vertical: Sizes.p4,
                 ),
                 decoration: BoxDecoration(
                   color: meta.color.withValues(alpha: 0.15),

@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../common_widgets/celebration_overlay.dart';
 import '../../../common_widgets/dialogs.dart';
 import '../../../common_widgets/gradient_background.dart';
-import '../../../common_widgets/stat_card.dart';
 import '../../../constants/app_sizes.dart';
-import '../../../constants/app_theme.dart';
 import '../../../localization/string_hardcoded.dart';
 import '../../../utils/formatters.dart';
 import '../../tasks/application/daily_tasks_controller.dart';
@@ -15,9 +14,10 @@ import '../../tasks/domain/task.dart';
 import '../../tasks/presentation/level_up_dialog.dart';
 import '../../user/application/user_doc_sync_service.dart';
 import 'widgets/home_profile_card.dart';
-import 'widgets/home_quest_card.dart';
-import 'widgets/home_quick_action_card.dart';
+import 'widgets/home_quests_section.dart';
+import 'widgets/home_quick_actions_section.dart';
 import 'widgets/home_ranking_card.dart';
+import 'widgets/home_stats_row.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -47,6 +47,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _handleResult(TaskStartResult result) {
     switch (result) {
       case TaskStartCompleted(:final result):
+        CelebrationOverlay.show(context);
         showSnack(context, result.snackMessage);
         if (result.levelUp) {
           showLevelUpDialog(
@@ -102,127 +103,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ),
             gapH12,
-            Padding(
-              padding: _h,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: StatCard(
-                      icon: Icons.local_fire_department,
-                      iconColor: AppColors.orange400,
-                      value: '0',
-                      label: 'Day Streak'.hardcoded,
-                    ),
-                  ),
-                  gapW12,
-                  Expanded(
-                    child: StatCard(
-                      icon: Icons.monetization_on,
-                      iconColor: AppColors.yellow400,
-                      value: '${c.coins}',
-                      label: 'Coins'.hardcoded,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            Padding(padding: _h, child: HomeStatsRow(coins: c.coins)),
             gapH12,
             const Padding(padding: _h, child: HomeRankingCard()),
             gapH24,
-            Padding(
-              padding: _h,
-              child: Text(
-                'Quick Actions'.hardcoded,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            gapH12,
-            SizedBox(
-              height: 140,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: _h,
-                children: [
-                  HomeQuickActionCard(
-                    icon: Icons.self_improvement,
-                    iconColor: AppColors.yellow400,
-                    title: 'Медитация'.hardcoded,
-                    subtitle: '10 мин'.hardcoded,
-                    onTap: () => context.go('/tasks'),
-                  ),
-                  gapW12,
-                  HomeQuickActionCard(
-                    icon: Icons.monitor_heart,
-                    iconColor: AppColors.green500,
-                    title: 'Осанка'.hardcoded,
-                    subtitle: '2 мин'.hardcoded,
-                    onTap: () => context.go('/tasks'),
-                  ),
-                  gapW12,
-                  HomeQuickActionCard(
-                    icon: Icons.fitness_center,
-                    iconColor: AppColors.purple400,
-                    title: 'Тренировка'.hardcoded,
-                    subtitle: '15 мин'.hardcoded,
-                    onTap: () => context.go('/tasks'),
-                  ),
-                ],
-              ),
-            ),
+            const HomeQuickActionsSection(),
             gapH24,
-            Padding(
-              padding: _h,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Active Quests'.hardcoded,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () => context.go('/tasks'),
-                    child: Row(
-                      children: [
-                        Text(
-                          'See all'.hardcoded,
-                          style: const TextStyle(
-                            color: AppColors.purple400,
-                            fontSize: 14,
-                          ),
-                        ),
-                        const Icon(
-                          Icons.chevron_right,
-                          color: AppColors.purple400,
-                          size: 20,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            gapH12,
-            ...quests.map(
-              (t) => Padding(
-                padding: const EdgeInsets.only(
-                  left: Sizes.p16,
-                  right: Sizes.p16,
-                  bottom: Sizes.p8,
-                ),
-                child: HomeQuestCard(
-                  task: t,
-                  onStart: () => _startTask(t),
-                ),
-              ),
-            ),
+            HomeQuestsSection(quests: quests, onStartTask: _startTask),
           ],
         ),
       ),

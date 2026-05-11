@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../common_widgets/celebration_overlay.dart';
 import '../../character/domain/stat_type.dart';
 import '../../../common_widgets/glass_card.dart';
 import '../../../common_widgets/gradient_button.dart';
@@ -39,9 +40,12 @@ class _LevelUpDialog extends StatefulWidget {
 }
 
 class _LevelUpDialogState extends State<_LevelUpDialog>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _ctrl;
   late final Animation<double> _scale;
+
+  late final AnimationController _fadeCtrl;
+  late final Animation<double> _statPillFade;
 
   @override
   void initState() {
@@ -52,11 +56,27 @@ class _LevelUpDialogState extends State<_LevelUpDialog>
     );
     _scale = CurvedAnimation(parent: _ctrl, curve: Curves.elasticOut);
     _ctrl.forward();
+
+    // Staggered fade-in for stat pill.
+    _fadeCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 400),
+    );
+    _statPillFade = CurvedAnimation(parent: _fadeCtrl, curve: Curves.easeIn);
+    Future.delayed(const Duration(milliseconds: 400), () {
+      if (mounted) _fadeCtrl.forward();
+    });
+
+    // Fire confetti behind the dialog.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) CelebrationOverlay.show(context);
+    });
   }
 
   @override
   void dispose() {
     _ctrl.dispose();
+    _fadeCtrl.dispose();
     super.dispose();
   }
 
@@ -79,8 +99,8 @@ class _LevelUpDialogState extends State<_LevelUpDialog>
             ScaleTransition(
               scale: _scale,
               child: Container(
-                width: 130,
-                height: 130,
+                width: Sizes.p130,
+                height: Sizes.p130,
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
                     colors: [AppColors.yellow400, AppColors.orange400],
@@ -131,7 +151,10 @@ class _LevelUpDialogState extends State<_LevelUpDialog>
             ),
             if (boostLabel != null) ...[
               gapH16,
-              _StatPill(label: boostLabel),
+              FadeTransition(
+                opacity: _statPillFade,
+                child: _StatPill(label: boostLabel),
+              ),
             ],
             gapH24,
             SizedBox(
@@ -165,7 +188,7 @@ class _StatPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: Sizes.p16,
-        vertical: 8,
+        vertical: Sizes.p8,
       ),
       decoration: BoxDecoration(
         color: AppColors.green500.withValues(alpha: 0.15),

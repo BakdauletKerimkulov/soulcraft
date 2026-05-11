@@ -1,6 +1,7 @@
 import 'dart:io' show Platform;
 
 import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
 
@@ -27,7 +28,7 @@ class CameraImageConverter {
     final rotation = _rotation(deviceOrientation);
     if (rotation == null) return null;
 
-    if (Platform.isIOS) {
+    if (!kIsWeb && Platform.isIOS) {
       final format = InputImageFormatValue.fromRawValue(image.format.raw);
       if (format != InputImageFormat.bgra8888 || image.planes.isEmpty) {
         return null;
@@ -59,7 +60,7 @@ class CameraImageConverter {
   }
 
   InputImageRotation? _rotation(DeviceOrientation deviceOrientation) {
-    if (Platform.isIOS) {
+    if (!kIsWeb && Platform.isIOS) {
       return InputImageRotationValue.fromRawValue(
         _description.sensorOrientation,
       );

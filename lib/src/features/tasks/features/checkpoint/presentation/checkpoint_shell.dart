@@ -34,8 +34,9 @@ class CheckpointShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final inFollowUp = followUpQuote != null;
 
-    return Center(
-      child: GlassCard(
+    return SingleChildScrollView(
+      child: Center(
+        child: GlassCard(
         padding: const EdgeInsets.all(Sizes.p24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -70,6 +71,7 @@ class CheckpointShell extends StatelessWidget {
             gapH24,
             child,
           ],
+        ),
         ),
       ),
     );

@@ -50,9 +50,27 @@ ThemeData buildAppTheme() {
       surface: AppColors.card,
     ),
     fontFamily: 'Roboto',
+    fontFamilyFallback: const ['Noto Color Emoji'],
     textTheme: const TextTheme(
-      bodyMedium: TextStyle(color: Colors.white),
-      bodySmall: TextStyle(color: Colors.white70),
+      headlineLarge: TextStyle(
+          color: Colors.white, fontSize: 32, fontWeight: FontWeight.bold),
+      headlineMedium: TextStyle(
+          color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold),
+      headlineSmall: TextStyle(
+          color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
+      titleLarge: TextStyle(
+          color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
+      titleMedium: TextStyle(
+          color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+      titleSmall: TextStyle(
+          color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600),
+      bodyLarge: TextStyle(color: Colors.white, fontSize: 16),
+      bodyMedium: TextStyle(color: Colors.white, fontSize: 14),
+      bodySmall: TextStyle(color: Colors.white70, fontSize: 12),
+      labelLarge: TextStyle(
+          color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+      labelMedium: TextStyle(color: Colors.white, fontSize: 14),
+      labelSmall: TextStyle(color: Colors.white, fontSize: 12),
     ),
   );
 }

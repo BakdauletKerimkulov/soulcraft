@@ -36,14 +36,24 @@ class SignInController extends _$SignInController {
     state = const AsyncLoading();
     try {
       await op();
-      state = const AsyncData(null);
+      if (_mounted) state = const AsyncData(null);
       return true;
     } on AuthCancelledException {
-      state = const AsyncData(null);
+      if (_mounted) state = const AsyncData(null);
       return false;
     } on AppException catch (e, st) {
       log.warning('Auth operation failed', error: e, stackTrace: st);
-      state = AsyncError(e, st);
+      if (_mounted) state = AsyncError(e, st);
+      return false;
+    }
+  }
+
+  bool get _mounted {
+    try {
+      // Accessing state on a disposed notifier throws.
+      state;
+      return true;
+    } catch (_) {
       return false;
     }
   }

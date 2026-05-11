@@ -6,19 +6,14 @@ import 'app.dart';
 import 'core/logging/app_logger.dart';
 import 'localization/string_hardcoded.dart';
 
+final _log = AppLogger('AppBootstrap');
+
 /// Bootstrapper — initializes services and builds the root widget.
 class AppBootstrap {
   ProviderContainer createContainer() {
     return ProviderContainer(
-      observers: [
-        if (kDebugMode) _ProviderLogger(),
-        _ProviderErrorLogger(),
-      ],
+      observers: [if (kDebugMode) _ProviderLogger(), _ProviderErrorLogger()],
     );
-  }
-
-  Future<void> initServices(ProviderContainer container) async {
-    // All eager init moved to appStartup provider.
   }
 
   Widget createRootWidget({required ProviderContainer container}) {
@@ -51,7 +46,7 @@ class _ProviderLogger extends ProviderObserver {
     Object? value,
     ProviderContainer container,
   ) {
-    debugPrint('Provider created: ${provider.name ?? provider.runtimeType}');
+    _log.fine('Provider created: ${provider.name ?? provider.runtimeType}');
   }
 
   @override
@@ -59,7 +54,7 @@ class _ProviderLogger extends ProviderObserver {
     ProviderBase<Object?> provider,
     ProviderContainer container,
   ) {
-    debugPrint('Provider disposed: ${provider.name ?? provider.runtimeType}');
+    _log.fine('Provider disposed: ${provider.name ?? provider.runtimeType}');
   }
 }
 

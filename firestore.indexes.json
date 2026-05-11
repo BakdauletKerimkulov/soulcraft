@@ -4,8 +4,9 @@
       "collectionGroup": "taskProgress",
       "queryScope": "COLLECTION",
       "fields": [
+        { "fieldPath": "taskId", "order": "ASCENDING" },
         { "fieldPath": "completed", "order": "ASCENDING" },
-        { "fieldPath": "completedAt", "order": "ASCENDING" }
+        { "fieldPath": "completedAt", "order": "DESCENDING" }
       ]
     }
   ],

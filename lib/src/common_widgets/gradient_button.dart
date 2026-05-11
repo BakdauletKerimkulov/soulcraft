@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_sizes.dart';
 import '../constants/app_theme.dart';
+import 'tap_scale.dart';
 
 class GradientButton extends StatelessWidget {
   final VoidCallback? onPressed;
@@ -20,39 +21,42 @@ class GradientButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Opacity(
+    final content = Opacity(
       opacity: _enabled ? 1.0 : 0.4,
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          width: double.infinity,
-          padding: padding,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: colors ?? [AppColors.purple600, AppColors.indigoDark],
-            ),
-            borderRadius: BorderRadius.circular(14),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.3),
-                blurRadius: 20,
-                offset: const Offset(0, 8),
-              ),
-            ],
+      child: Container(
+        width: double.infinity,
+        padding: padding,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: colors ?? [AppColors.purple600, AppColors.indigoDark],
           ),
-          child: Center(
-            child: DefaultTextStyle(
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-              ),
-              child: child,
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primary.withValues(alpha: 0.3),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
             ),
+          ],
+        ),
+        child: Center(
+          child: DefaultTextStyle(
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 16,
+            ),
+            child: child,
           ),
         ),
       ),
+    );
+
+    if (!_enabled) return content;
+
+    return TapScale(
+      onTap: onPressed,
+      child: content,
     );
   }
 }

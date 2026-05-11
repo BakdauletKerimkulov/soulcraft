@@ -7,7 +7,7 @@ part of 'task_session_service.dart';
 // **************************************************************************
 
 String _$taskSessionNotifierHash() =>
-    r'4377181ec228a6c5635356eee21939d34c188af7';
+    r'8a954b8ed1acc32260767d74b33f312b60df2351';
 
 /// Orchestrates a single task verification session as a Riverpod Notifier.
 ///

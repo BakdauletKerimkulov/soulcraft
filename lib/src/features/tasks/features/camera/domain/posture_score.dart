@@ -17,7 +17,7 @@ class PostureAnalysis {
 
   static const notDetected = PostureAnalysis(
     score: 0,
-    feedback: 'Встань так, чтобы камера видела голову и плечи',
+    feedback: 'Встань в силуэт на экране',
     personDetected: false,
   );
 
@@ -43,13 +43,19 @@ class PostureScoreCalculator {
   /// Landmarks below this confidence are treated as missing.
   final double minLikelihood;
 
-  PostureAnalysis analyze(Pose pose) {
+  PostureAnalysis analyze(
+    Pose pose, {
+    required double imageWidth,
+    required double imageHeight,
+  }) {
     final landmarks = pose.landmarks;
     final nose = landmarks[PoseLandmarkType.nose];
     final leftShoulder = landmarks[PoseLandmarkType.leftShoulder];
     final rightShoulder = landmarks[PoseLandmarkType.rightShoulder];
     final leftEar = landmarks[PoseLandmarkType.leftEar];
     final rightEar = landmarks[PoseLandmarkType.rightEar];
+    final leftHip = landmarks[PoseLandmarkType.leftHip];
+    final rightHip = landmarks[PoseLandmarkType.rightHip];
 
     if (!_reliable(nose) ||
         !_reliable(leftShoulder) ||
@@ -64,7 +70,43 @@ class PostureScoreCalculator {
     int checks = 0;
     final issues = <String>[];
 
-    // Check 1: Head not drooping (normalized).
+    // Check 1: Body centered in frame.
+    final shoulderMidX = (leftShoulder.x + rightShoulder.x) / 2;
+    final centerOffset = (shoulderMidX - imageWidth / 2).abs() / imageWidth;
+    if (centerOffset < 0.10) {
+      totalScore += 1.0;
+    } else if (centerOffset < 0.20) {
+      totalScore += 0.6;
+      issues.add('Встань по центру силуэта');
+    } else {
+      totalScore += 0.2;
+      issues.add('Встань по центру силуэта');
+    }
+    checks++;
+
+    // Check 2: Body at right distance (scale).
+    final scaleRatio = shoulderWidth / imageWidth;
+    if (scaleRatio > 0.15 && scaleRatio < 0.45) {
+      totalScore += 1.0;
+    } else if (scaleRatio <= 0.15) {
+      totalScore += 0.3;
+      issues.add('Подойди ближе к камере');
+    } else {
+      totalScore += 0.3;
+      issues.add('Отойди чуть дальше');
+    }
+    checks++;
+
+    // Check 3: Hips visible (full body in frame).
+    if (_reliable(leftHip) && _reliable(rightHip)) {
+      totalScore += 1.0;
+    } else {
+      totalScore += 0.2;
+      issues.add('Встань так, чтобы тело было видно полностью');
+    }
+    checks++;
+
+    // Check 4: Head not drooping (normalized).
     final shoulderMidY = (leftShoulder.y + rightShoulder.y) / 2;
     final headDropRatio = (shoulderMidY - nose!.y) / shoulderWidth;
     if (headDropRatio > 0.8) {
@@ -78,7 +120,7 @@ class PostureScoreCalculator {
     }
     checks++;
 
-    // Check 2: Shoulders level.
+    // Check 5: Shoulders level.
     final shoulderTiltRatio =
         (leftShoulder.y - rightShoulder.y).abs() / shoulderWidth;
     if (shoulderTiltRatio < 0.1) {
@@ -92,20 +134,7 @@ class PostureScoreCalculator {
     }
     checks++;
 
-    // Check 3: Head centered between shoulders.
-    final shoulderMidX = (leftShoulder.x + rightShoulder.x) / 2;
-    final headCenterRatio = (nose.x - shoulderMidX).abs() / shoulderWidth;
-    if (headCenterRatio < 0.15) {
-      totalScore += 1.0;
-    } else if (headCenterRatio < 0.3) {
-      totalScore += 0.6;
-    } else {
-      totalScore += 0.2;
-      issues.add('Держи голову прямо');
-    }
-    checks++;
-
-    // Check 4: Ears level (optional).
+    // Check 6: Ears level (optional).
     if (_reliable(leftEar) && _reliable(rightEar)) {
       final earTiltRatio =
           (leftEar!.y - rightEar!.y).abs() / shoulderWidth;
@@ -124,11 +153,10 @@ class PostureScoreCalculator {
     final score = (totalScore / checks).clamp(0.0, 1.0);
 
     final feedback = switch (score) {
-      >= 0.8 => 'Отличная осанка! Удерживай',
+      >= 0.8 => 'Отлично! Удерживай позу',
       >= 0.5 =>
-        issues.isNotEmpty ? issues.first : 'Почти! Выпрямись чуть больше',
-      _ =>
-        issues.isNotEmpty ? issues.first : 'Выпрями спину и подними голову',
+        issues.isNotEmpty ? issues.first : 'Почти! Подвинься в силуэт',
+      _ => issues.isNotEmpty ? issues.first : 'Встань в силуэт на экране',
     };
 
     return PostureAnalysis(

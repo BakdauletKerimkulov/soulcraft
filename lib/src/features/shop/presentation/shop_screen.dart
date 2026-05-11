@@ -62,7 +62,7 @@ class ShopScreen extends ConsumerWidget {
           ),
           GradientButton(
             onPressed: () => context.go('/shop/subscription'),
-            padding: const EdgeInsets.symmetric(vertical: 14),
+            padding: const EdgeInsets.symmetric(vertical: Sizes.p14),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [

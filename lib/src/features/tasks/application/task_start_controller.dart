@@ -1,21 +1,27 @@
-import 'package:cloud_functions/cloud_functions.dart';
+import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../core/logging/app_logger.dart';
 import '../../../routing/app_router.dart';
-import '../../character/domain/stat_type.dart';
 import '../../user/application/user_doc_sync_service.dart';
-import '../features/trust/domain/trust_score.dart';
-import '../features/camera/presentation/camera_session_screen.dart';
-import '../data/tasks_repository.dart';
 import '../data/self_report_repository.dart';
+import '../data/tasks_models.dart';
+import '../data/tasks_repository.dart';
 import '../domain/task.dart';
+import '../features/camera/presentation/camera_session_screen.dart';
 import '../features/session/domain/task_session.dart';
 import '../features/trust/domain/trust_effects.dart';
+import '../features/trust/domain/trust_score.dart';
 import 'daily_tasks_controller.dart';
 import 'task_completion_controller.dart';
+import 'task_start_results.dart';
+
+export 'task_start_results.dart';
 
 part 'task_start_controller.g.dart';
+
+final _log = AppLogger('TaskStart');
 
 // ── State ──
 
@@ -41,73 +47,6 @@ class TasksScreenState {
       selfReportBounds: selfReportBounds ?? this.selfReportBounds,
     );
   }
-}
-
-// ── Results ──
-
-class TaskCompleteResult {
-  const TaskCompleteResult({
-    required this.earnedCoins,
-    required this.earnedExp,
-    required this.trustMultiplier,
-    required this.levelUp,
-    required this.newLevel,
-    this.statBoosted,
-  });
-
-  final int earnedCoins;
-  final int earnedExp;
-  final double trustMultiplier;
-  final bool levelUp;
-  final int newLevel;
-  final String? statBoosted;
-
-  String get snackMessage {
-    final base = '+$earnedCoins 🪙 +$earnedExp XP';
-    final trustTag = trustMultiplier > 1.0
-        ? ' · trust bonus ×${trustMultiplier.toStringAsFixed(1)}'
-        : trustMultiplier < 1.0
-            ? ' · trust ×${trustMultiplier.toStringAsFixed(1)}'
-            : '';
-    final statTag = (!levelUp && statBoosted != null)
-        ? ' · ${StatType.tryFromName(statBoosted!)?.label ?? statBoosted!} +1'
-        : '';
-    return '$base$trustTag$statTag';
-  }
-}
-
-sealed class TaskStartResult {}
-
-class TaskStartCompleted extends TaskStartResult {
-  TaskStartCompleted(this.result);
-  final TaskCompleteResult result;
-}
-
-class TaskStartTapAccepted extends TaskStartResult {
-  TaskStartTapAccepted({required this.count, required this.target, this.icon});
-  final int count;
-  final int target;
-  final String? icon;
-}
-
-class TaskStartCooldown extends TaskStartResult {
-  TaskStartCooldown(this.remainingSeconds);
-  final int remainingSeconds;
-}
-
-/// Single self-report: UI must show confirm dialog, then call [confirmAndComplete].
-class TaskStartNeedsConfirm extends TaskStartResult {
-  TaskStartNeedsConfirm(this.task, this.prompt);
-  final Task task;
-  final String prompt;
-}
-
-class TaskStartCancelled extends TaskStartResult {}
-
-class TaskStartError extends TaskStartResult {
-  TaskStartError(this.message, {this.alreadyExists = false});
-  final String message;
-  final bool alreadyExists;
 }
 
 // ── Controller ──
@@ -139,10 +78,7 @@ class TasksScreenController extends _$TasksScreenController {
       }
     }
 
-    state = state.copyWith(
-      selfReportCounts: counts,
-      selfReportBounds: bounds,
-    );
+    state = state.copyWith(selfReportCounts: counts, selfReportBounds: bounds);
   }
 
   void mergeServerCompleted(Set<String> serverDoneIds) {
@@ -163,24 +99,27 @@ class TasksScreenController extends _$TasksScreenController {
     final effectiveTask = _prepareTask(task);
     final v = effectiveTask.verification;
 
-    // Sensor tasks auto-complete — no manual start.
+    // Sensor tasks auto-complete when target is reached — no manual start.
     if (v is PassiveVerification && v.sensorConfig != null) {
-      return TaskStartCancelled();
+      return TaskStartError('Это задание выполняется автоматически');
     }
 
     TaskSessionResult? sessionResult;
+    double? cameraConfidence;
 
     switch (v) {
       case CameraVerification():
-        final ok = await _router.push<bool>(
+        if (kIsWeb) {
+          return TaskStartError('Камера недоступна в браузере');
+        }
+        cameraConfidence = await _router.push<double>(
           '/tasks/camera',
           extra: CameraSessionArgs(
             taskTitle: effectiveTask.title,
             holdSeconds: v.holdDuration,
-            threshold: 0.6,
           ),
         );
-        if (ok != true) return TaskStartCancelled();
+        if (cameraConfidence == null) return TaskStartCancelled();
 
       case PassiveVerification(selfReportConfig: final sr?)
           when sr.targetCount > 1:
@@ -200,7 +139,11 @@ class TasksScreenController extends _$TasksScreenController {
         if (sessionResult?.success != true) return TaskStartCancelled();
     }
 
-    return tryCompleteTask(effectiveTask, sessionResult: sessionResult);
+    return tryCompleteTask(
+      effectiveTask,
+      sessionResult: sessionResult,
+      cameraConfidence: cameraConfidence,
+    );
   }
 
   /// Called by the widget after user confirms a single self-report.
@@ -254,20 +197,24 @@ class TasksScreenController extends _$TasksScreenController {
   Future<TaskStartResult> tryCompleteTask(
     Task task, {
     TaskSessionResult? sessionResult,
+    double? cameraConfidence,
   }) async {
     if (state.completedIds.contains(task.id)) return TaskStartCancelled();
     try {
-      final result = await _completeTask(task, sessionResult: sessionResult);
+      final result = await _completeTask(
+        task,
+        sessionResult: sessionResult,
+        cameraConfidence: cameraConfidence,
+      );
       return TaskStartCompleted(result);
-    } on FirebaseFunctionsException catch (e) {
-      if (e.code == 'already-exists') {
-        state = state.copyWith(
-          completedIds: {...state.completedIds, task.id},
-        );
-        return TaskStartError('', alreadyExists: true);
-      }
-      return TaskStartError('Ошибка: ${e.message ?? e.code}');
-    } catch (_) {
+    } on TasksAlreadyCompleted {
+      state = state.copyWith(completedIds: {...state.completedIds, task.id});
+      ref.invalidate(dailyTasksProvider);
+      return TaskStartError('', alreadyExists: true);
+    } on TasksException catch (e) {
+      return TaskStartError('Ошибка: ${e.message}');
+    } catch (e) {
+      _log.error('tryCompleteTask: unexpected error', error: e);
       return TaskStartError('Не удалось засчитать задание');
     }
   }
@@ -275,7 +222,8 @@ class TasksScreenController extends _$TasksScreenController {
   // ── Private ──
 
   Task _prepareTask(Task task) {
-    final trust = ref.read(userDocProvider).valueOrNull?.trustScore ?? const TrustScore();
+    final trust =
+        ref.read(userDocProvider).valueOrNull?.trustScore ?? const TrustScore();
     return task.copyWith(
       verification: applyTrustEffects(task.verification, trust),
     );
@@ -284,6 +232,7 @@ class TasksScreenController extends _$TasksScreenController {
   Future<TaskCompleteResult> _completeTask(
     Task task, {
     TaskSessionResult? sessionResult,
+    double? cameraConfidence,
   }) async {
     int sessionDurationSeconds = sessionResult?.elapsed.inSeconds ?? 0;
     final bounds = state.selfReportBounds[task.id];
@@ -299,11 +248,10 @@ class TasksScreenController extends _$TasksScreenController {
       backgroundExits: sessionResult?.backgroundExits ?? 0,
       sessionId: sessionResult?.sessionId,
       events: sessionResult?.events ?? const [],
+      cameraConfidence: cameraConfidence,
     );
 
-    state = state.copyWith(
-      completedIds: {...state.completedIds, task.id},
-    );
+    state = state.copyWith(completedIds: {...state.completedIds, task.id});
     ref.invalidate(dailyTasksProvider);
 
     return TaskCompleteResult(

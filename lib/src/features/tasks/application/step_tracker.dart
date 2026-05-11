@@ -1,13 +1,19 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../core/logging/app_logger.dart';
+
 part 'step_tracker.g.dart';
+
+final _log = AppLogger('StepTracker');
 
 /// Reads step count from HealthKit (iOS) / Health Connect (Android).
 ///
+/// Health permission is enforced at the app-phase level — by the time this
+/// provider runs, access is guaranteed to have been granted.
 /// Not supported on Web — returns 0.
 @riverpod
 class StepTracker extends _$StepTracker {
@@ -24,24 +30,22 @@ class StepTracker extends _$StepTracker {
       _timer?.cancel();
     });
 
-    final ok = await _health.requestAuthorization(
-      [HealthDataType.STEPS],
-      permissions: [HealthDataAccess.READ],
-    );
-    if (!ok) {
-      throw StateError('Нет доступа к данным о здоровье');
-    }
-
+    await _health.configure();
     final initial = await _readSteps();
     _timer = Timer.periodic(_pollInterval, (_) => _refresh());
     return initial;
   }
 
   Future<int> _readSteps() async {
-    final now = DateTime.now();
-    final midnight = DateTime(now.year, now.month, now.day);
-    final total = await _health.getTotalStepsInInterval(midnight, now);
-    return total ?? 0;
+    try {
+      final now = DateTime.now();
+      final midnight = DateTime(now.year, now.month, now.day);
+      final total = await _health.getTotalStepsInInterval(midnight, now);
+      return total ?? 0;
+    } catch (e) {
+      _log.warning('failed to read steps', error: e);
+      return 0;
+    }
   }
 
   Future<void> _refresh() async {

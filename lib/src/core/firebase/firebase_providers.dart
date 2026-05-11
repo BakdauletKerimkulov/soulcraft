@@ -11,7 +11,7 @@ import '../errors/firebase_error_mapper.dart';
 part 'firebase_providers.g.dart';
 
 /// Region for Cloud Functions — Mumbai (co-located with Firestore).
-const _functionsRegion = 'asia-south1';
+const kCloudFunctionsRegion = 'asia-south1';
 
 /// Override via `flutter run --dart-define=USE_EMULATORS=true`.
 const _useEmulators = bool.fromEnvironment('USE_EMULATORS', defaultValue: false);
@@ -36,7 +36,7 @@ FirebaseFirestore firestore(Ref ref) {
 
 @Riverpod(keepAlive: true)
 FirebaseFunctions firebaseFunctions(Ref ref) {
-  final functions = FirebaseFunctions.instanceFor(region: _functionsRegion);
+  final functions = FirebaseFunctions.instanceFor(region: kCloudFunctionsRegion);
   if (_useEmulators && kDebugMode) {
     functions.useFunctionsEmulator('localhost', 5001);
   }

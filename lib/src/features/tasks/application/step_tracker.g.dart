@@ -6,13 +6,13 @@ part of 'step_tracker.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$stepTrackerHash() => r'3fdc9465be54820a9c51d2df3225f02d28865d71';
+String _$stepTrackerHash() => r'b14cb8aecca63a424275d5864afa3e9773bfb75e';
 
 /// Reads step count from HealthKit (iOS) / Health Connect (Android).
 ///
-/// Auto-disposes when no one watches — polling stops.
-/// Requests authorization on first watch. Emits updated step count
-/// every [_pollInterval] while at least one widget is subscribed.
+/// Health permission is enforced at the app-phase level — by the time this
+/// provider runs, access is guaranteed to have been granted.
+/// Not supported on Web — returns 0.
 ///
 /// Copied from [StepTracker].
 @ProviderFor(StepTracker)

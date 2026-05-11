@@ -47,7 +47,7 @@ class AuthRepository {
       );
       try {
         await _auth.signOut();
-      } catch (_) {}
+      } catch (_) { /* best-effort sign-out during error recovery */ }
       throw _errorMapper.mapUnknown(e, st);
     }
   }

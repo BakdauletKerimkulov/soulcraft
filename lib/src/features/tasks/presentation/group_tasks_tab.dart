@@ -143,7 +143,7 @@ class GroupTasksTab extends StatelessWidget {
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
+                          horizontal: Sizes.p8,
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(

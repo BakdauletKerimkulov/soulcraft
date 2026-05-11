@@ -1,8 +1,11 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../core/logging/app_logger.dart';
+
 part 'async_error_logger.g.dart';
+
+final _log = AppLogger('AsyncErrorLogger');
 
 /// Riverpod observer that logs every [AsyncError] emitted by any provider.
 class AsyncErrorLogger extends ProviderObserver {
@@ -14,10 +17,11 @@ class AsyncErrorLogger extends ProviderObserver {
     ProviderContainer container,
   ) {
     if (newValue is AsyncError) {
-      final error = newValue.error;
-      final stack = newValue.stackTrace;
-      debugPrint('[AsyncError] ${provider.name ?? provider.runtimeType}: $error');
-      debugPrint('$stack');
+      _log.warning(
+        '${provider.name ?? provider.runtimeType}: ${newValue.error}',
+        error: newValue.error,
+        stackTrace: newValue.stackTrace,
+      );
     }
   }
 }
@@ -26,8 +30,7 @@ class AsyncErrorLogger extends ProviderObserver {
 class ErrorLogger {
   const ErrorLogger();
   void logError(Object error, StackTrace? stackTrace) {
-    debugPrint('[Error] $error');
-    if (stackTrace != null) debugPrint('$stackTrace');
+    _log.error('$error', error: error, stackTrace: stackTrace);
   }
 }
 

@@ -82,23 +82,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             // Dots
             Padding(
               padding: const EdgeInsets.only(bottom: Sizes.p24),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(
-                  _pages.length,
-                  (i) => AnimatedContainer(
-                    duration: const Duration(milliseconds: 300),
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    width: i == _page ? 24 : 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: i == _page
-                          ? AppColors.primary
-                          : AppColors.primary.withValues(alpha: 0.3),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                ),
+              child: _DotsIndicator(
+                count: _pages.length,
+                current: _page,
               ),
             ),
 
@@ -178,6 +164,35 @@ final _pages = [
   ),
 ];
 
+class _DotsIndicator extends StatelessWidget {
+  const _DotsIndicator({required this.count, required this.current});
+
+  final int count;
+  final int current;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: List.generate(
+        count,
+        (i) => AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          margin: const EdgeInsets.symmetric(horizontal: Sizes.p4),
+          width: i == current ? 24 : 8,
+          height: 8,
+          decoration: BoxDecoration(
+            color: i == current
+                ? AppColors.primary
+                : AppColors.primary.withValues(alpha: 0.3),
+            borderRadius: BorderRadius.circular(4),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 // ── Page widget ──
 
 class _OnboardingPage extends StatelessWidget {
@@ -192,8 +207,8 @@ class _OnboardingPage extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 96,
-            height: 96,
+            width: Sizes.p96,
+            height: Sizes.p96,
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 colors: [AppColors.primary, AppColors.indigoDark],
@@ -209,9 +224,9 @@ class _OnboardingPage extends StatelessWidget {
                 ),
               ],
             ),
-            child: Icon(data.icon, size: 56, color: Colors.white),
+            child: Icon(data.icon, size: Sizes.iconXl, color: Colors.white),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: Sizes.p28),
           Text(
             data.title,
             style: const TextStyle(
@@ -234,7 +249,7 @@ class _OnboardingPage extends StatelessWidget {
             (f) => Padding(
               padding: const EdgeInsets.only(bottom: Sizes.p12),
               child: Container(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.all(Sizes.p14),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.05),
                   borderRadius: BorderRadius.circular(14),

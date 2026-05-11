@@ -7,7 +7,7 @@ part of 'task_start_controller.dart';
 // **************************************************************************
 
 String _$tasksScreenControllerHash() =>
-    r'1d2203c5b221e9c3c2afcabea76b760bc13b40ae';
+    r'6141e055e23ac6f7639e0a98519c35f3fb150d47';
 
 /// See also [TasksScreenController].
 @ProviderFor(TasksScreenController)

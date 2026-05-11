@@ -27,6 +27,7 @@ class TaskCompletionController extends _$TaskCompletionController {
     int backgroundExits = 0,
     String? sessionId,
     List<EvidenceEvent> events = const [],
+    double? cameraConfidence,
   }) async {
     final repo = ref.read(tasksRepositoryProvider);
     return repo.complete(
@@ -37,6 +38,7 @@ class TaskCompletionController extends _$TaskCompletionController {
       backgroundExits: backgroundExits,
       sessionId: sessionId,
       events: events,
+      cameraConfidence: cameraConfidence,
     );
   }
 }

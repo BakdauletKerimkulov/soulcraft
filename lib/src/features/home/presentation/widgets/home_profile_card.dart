@@ -96,8 +96,8 @@ class _Avatar extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         Container(
-          width: 56,
-          height: 56,
+          width: Sizes.p56,
+          height: Sizes.p56,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(color: AppColors.green500, width: 2.5),
@@ -113,7 +113,7 @@ class _Avatar extends StatelessWidget {
           right: 0,
           child: Center(
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: Sizes.p8, vertical: 2),
               decoration: BoxDecoration(
                 color: AppColors.green500,
                 borderRadius: BorderRadius.circular(8),

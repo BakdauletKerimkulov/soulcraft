@@ -2,6 +2,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../constants/app_sizes.dart';
+
 import '../dashboard/admin_dashboard_screen.dart';
 import 'admin_sign_in_screen.dart';
 
@@ -75,17 +77,17 @@ class _NoAccessScreen extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(Icons.lock_outline, size: 56),
-            const SizedBox(height: 16),
+            gapH16,
             const Text(
               'У вас нет прав администратора',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
             ),
-            const SizedBox(height: 8),
+            gapH8,
             const Text(
               'Если это ошибка — обратитесь к другому админу.',
               style: TextStyle(color: Colors.white60),
             ),
-            const SizedBox(height: 24),
+            gapH24,
             FilledButton.tonal(
               onPressed: () => FirebaseAuth.instance.signOut(),
               child: const Text('Выйти'),

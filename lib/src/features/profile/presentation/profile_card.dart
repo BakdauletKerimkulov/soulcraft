@@ -77,7 +77,7 @@ class ProfileCard extends StatelessWidget {
             GradientButton(
               onPressed: onPremiumTap,
               colors: const [Color(0xFFD97706), Color(0xFFEA580C)],
-              padding: const EdgeInsets.symmetric(vertical: 14),
+              padding: const EdgeInsets.symmetric(vertical: Sizes.p14),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

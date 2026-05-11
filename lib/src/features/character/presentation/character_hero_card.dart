@@ -36,13 +36,16 @@ class CharacterHeroCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              CharacterAvatar(
-                personalityCode: personalityCode,
-                gender: gender,
-                skinTone: skinTone,
-                size: 80,
+              Hero(
+                tag: 'character-avatar',
+                child: CharacterAvatar(
+                  personalityCode: personalityCode,
+                  gender: gender,
+                  skinTone: skinTone,
+                  size: 80,
+                ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: Sizes.p14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,7 +63,7 @@ class CharacterHeroCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: Sizes.p14),
           _appearanceButton(),
         ],
       ),
@@ -80,9 +83,9 @@ class CharacterHeroCard extends StatelessWidget {
           gapW8,
           Text('Изменить внешность'.hardcoded),
           if (!isPremium) ...[
-            const SizedBox(width: 6),
+            const SizedBox(width: Sizes.p6),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: Sizes.p6, vertical: 2),
               decoration: BoxDecoration(
                 color: AppColors.amber400,
                 borderRadius: BorderRadius.circular(4),

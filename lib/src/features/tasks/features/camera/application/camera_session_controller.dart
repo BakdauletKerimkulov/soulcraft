@@ -7,44 +7,16 @@ import 'package:flutter/services.dart';
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../../../core/logging/app_logger.dart';
 import '../domain/camera_image_converter.dart';
-import '../domain/posture_score.dart';
+import '../domain/posture_analyzer.dart';
+import '../domain/voice_guide.dart';
+import 'camera_session_config.dart';
 import 'camera_session_state.dart';
 
 part 'camera_session_controller.g.dart';
 
-@immutable
-class CameraSessionConfig {
-  const CameraSessionConfig({
-    this.holdDurationSeconds = 5,
-    this.scoreThreshold = 0.6,
-    this.maxRetries = 3,
-    this.frameInterval = const Duration(milliseconds: 250),
-    this.smoothingAlpha = 0.3,
-    this.consecutiveErrorLimit = 10,
-  });
-
-  final int holdDurationSeconds;
-  final double scoreThreshold;
-  final int maxRetries;
-  final Duration frameInterval;
-  final double smoothingAlpha;
-  final int consecutiveErrorLimit;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is CameraSessionConfig &&
-          other.holdDurationSeconds == holdDurationSeconds &&
-          other.scoreThreshold == scoreThreshold &&
-          other.maxRetries == maxRetries;
-
-  @override
-  int get hashCode =>
-      Object.hash(holdDurationSeconds, scoreThreshold, maxRetries);
-}
-
-enum CameraSessionOutcome { success, failed, cancelled }
+final _log = AppLogger('CameraSession');
 
 @riverpod
 class CameraSessionController extends _$CameraSessionController {
@@ -59,12 +31,14 @@ class CameraSessionController extends _$CameraSessionController {
   final PoseDetector _detector = PoseDetector(
     options: PoseDetectorOptions(mode: PoseDetectionMode.stream),
   );
-  final PostureScoreCalculator _calc = const PostureScoreCalculator();
+  final PostureAnalyzer _analyzer = PostureAnalyzer();
+  VoiceGuide? _voiceGuide;
 
   Timer? _holdTimer;
   bool _processing = false;
   bool _disposed = false;
   bool _paused = false;
+  bool _initialized = false;
   int _consecutiveErrors = 0;
   final Stopwatch _frameClock = Stopwatch()..start();
   int _lastFrameMs = 0;
@@ -74,8 +48,6 @@ class CameraSessionController extends _$CameraSessionController {
   @override
   CameraSessionState build() {
     ref.onDispose(_cleanup);
-    final link = ref.keepAlive();
-    ref.onDispose(link.close);
     return const CameraSessionState();
   }
 
@@ -85,15 +57,26 @@ class CameraSessionController extends _$CameraSessionController {
   // ── Lifecycle ──
 
   Future<void> start(CameraSessionConfig config) async {
-    if (_disposed || _camera != null) return;
+    if (_camera != null || _outcome?.isCompleted == true) {
+      await _cleanup();
+      _disposed = false;
+      _initialized = false;
+      _analyzer.reset();
+      state = const CameraSessionState();
+    }
     _config = config;
-    _outcome ??= Completer<CameraSessionOutcome>();
+    _outcome = Completer<CameraSessionOutcome>();
 
-    // Camera + ML Kit not supported on Web.
     if (kIsWeb) {
       state = state.copyWith(status: CameraSessionStatus.failed);
       _outcome!.complete(CameraSessionOutcome.failed);
       return;
+    }
+
+    // Init voice guide
+    if (config.enableVoiceGuide) {
+      _voiceGuide = VoiceGuide();
+      await _voiceGuide!.init();
     }
 
     try {
@@ -118,11 +101,14 @@ class CameraSessionController extends _$CameraSessionController {
       );
       await _camera!.initialize();
       if (_disposed) return;
+      _initialized = true;
 
       state = state.copyWith(status: CameraSessionStatus.detecting);
-      await _camera!.startImageStream(_onFrame);
+      if (!_paused) {
+        await _camera!.startImageStream(_onFrame);
+      }
     } on CameraException catch (e) {
-      debugPrint('CameraSession: init failed — ${e.code}');
+      _log.error('init failed — ${e.code}', error: e);
       if (e.code == 'CameraAccessDenied' ||
           e.code == 'CameraAccessDeniedWithoutPrompt') {
         _fail(CameraSessionStatus.permissionDenied);
@@ -130,7 +116,7 @@ class CameraSessionController extends _$CameraSessionController {
         _fail(CameraSessionStatus.failed);
       }
     } catch (e, st) {
-      debugPrint('CameraSession: unexpected error — $e\n$st');
+      _log.error('unexpected error', error: e, stackTrace: st);
       _fail(CameraSessionStatus.failed);
     }
   }
@@ -143,16 +129,17 @@ class CameraSessionController extends _$CameraSessionController {
       if (_camera!.value.isStreamingImages) {
         await _camera!.stopImageStream();
       }
-    } catch (_) {}
+    } catch (_) { /* stream may already be stopped */ }
   }
 
   Future<void> resume() async {
     if (!_paused || _camera == null || _disposed) return;
     _paused = false;
+    if (!_initialized) return;
     try {
       await _camera!.startImageStream(_onFrame);
     } catch (e) {
-      debugPrint('CameraSession: resume failed — $e');
+      _log.warning('resume failed', error: e);
       _fail(CameraSessionStatus.failed);
     }
   }
@@ -165,11 +152,13 @@ class CameraSessionController extends _$CameraSessionController {
       _fail(CameraSessionStatus.failed);
       return;
     }
+    _analyzer.reset();
     state = state.copyWith(
       status: CameraSessionStatus.detecting,
       retryCount: next,
       holdSeconds: 0,
-      smoothedScore: 0,
+      clearPosture: true,
+      framingIssue: FramingIssue.none,
     );
   }
 
@@ -202,46 +191,61 @@ class CameraSessionController extends _$CameraSessionController {
 
       if (poses.isEmpty) {
         _holdTimer?.cancel();
+        _voiceGuide?.speakFraming(FramingIssue.noBody);
         state = state.copyWith(
           status: CameraSessionStatus.detecting,
-          lastAnalysis: PostureAnalysis.notDetected,
+          framingIssue: FramingIssue.noBody,
+          clearPosture: true,
           holdSeconds: 0,
-          smoothedScore: state.smoothedScore * (1 - _config.smoothingAlpha),
         );
         return;
       }
 
-      final analysis = _calc.analyze(poses.first);
-      final smoothed = _config.smoothingAlpha * analysis.score +
-          (1 - _config.smoothingAlpha) * state.smoothedScore;
+      final (:framing, :result) = _analyzer.process(poses.first);
 
-      if (smoothed >= _config.scoreThreshold) {
+      if (framing != FramingIssue.none) {
+        _holdTimer?.cancel();
+        _voiceGuide?.speakFraming(framing);
+        state = state.copyWith(
+          status: CameraSessionStatus.detecting,
+          framingIssue: framing,
+          clearPosture: true,
+          holdSeconds: 0,
+        );
+        return;
+      }
+
+      if (result == null) return;
+
+      _voiceGuide?.speakPosture(result);
+
+      if (result.status == PostureStatus.good) {
         if (state.status != CameraSessionStatus.holding) {
           _startHoldTimer();
           state = state.copyWith(
             status: CameraSessionStatus.holding,
-            lastAnalysis: analysis,
-            smoothedScore: smoothed,
+            postureResult: result,
+            framingIssue: FramingIssue.none,
             holdSeconds: 0,
           );
         } else {
           state = state.copyWith(
-            lastAnalysis: analysis,
-            smoothedScore: smoothed,
+            postureResult: result,
+            framingIssue: FramingIssue.none,
           );
         }
       } else {
         _holdTimer?.cancel();
         state = state.copyWith(
           status: CameraSessionStatus.detecting,
-          lastAnalysis: analysis,
-          smoothedScore: smoothed,
+          postureResult: result,
+          framingIssue: FramingIssue.none,
           holdSeconds: 0,
         );
       }
     } catch (e, st) {
       _consecutiveErrors++;
-      debugPrint('CameraSession: frame error ($_consecutiveErrors) — $e\n$st');
+      _log.warning('frame error ($_consecutiveErrors)', error: e, stackTrace: st);
       if (_consecutiveErrors >= _config.consecutiveErrorLimit) {
         _fail(CameraSessionStatus.failed);
       }
@@ -290,17 +294,20 @@ class CameraSessionController extends _$CameraSessionController {
     _disposed = true;
     _holdTimer?.cancel();
 
+    await _voiceGuide?.dispose();
+    _voiceGuide = null;
+
     final cam = _camera;
     _camera = null;
     if (cam != null) {
       try {
         if (cam.value.isStreamingImages) await cam.stopImageStream();
         await cam.dispose();
-      } catch (_) {}
+      } catch (_) { /* camera may already be disposed */ }
     }
     try {
       await _detector.close();
-    } catch (_) {}
+    } catch (_) { /* detector may already be closed */ }
 
     if (!(_outcome?.isCompleted ?? true)) {
       _outcome!.complete(CameraSessionOutcome.cancelled);

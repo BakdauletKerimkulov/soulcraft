@@ -1,6 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../constants/app_sizes.dart';
+
 /// Minimal email/password login for the admin panel.
 ///
 /// Shares the same Firebase Auth project as the mobile app — admin status
@@ -51,7 +53,7 @@ class _AdminSignInScreenState extends State<AdminSignInScreen> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 380),
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(Sizes.p24),
             child: Form(
               key: _formKey,
               child: Column(
@@ -64,7 +66,7 @@ class _AdminSignInScreenState extends State<AdminSignInScreen> {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const SizedBox(height: 32),
+                  gapH32,
                   TextFormField(
                     controller: _email,
                     enabled: !_loading,
@@ -74,7 +76,7 @@ class _AdminSignInScreenState extends State<AdminSignInScreen> {
                     validator: (v) =>
                         (v == null || !v.contains('@')) ? 'Email' : null,
                   ),
-                  const SizedBox(height: 12),
+                  gapH12,
                   TextFormField(
                     controller: _password,
                     enabled: !_loading,
@@ -85,14 +87,14 @@ class _AdminSignInScreenState extends State<AdminSignInScreen> {
                         (v == null || v.isEmpty) ? 'Пароль' : null,
                     onFieldSubmitted: (_) => _signIn(),
                   ),
-                  const SizedBox(height: 20),
+                  gapH20,
                   if (_error != null) ...[
                     Text(
                       _error!,
                       style: const TextStyle(color: Colors.redAccent),
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 12),
+                    gapH12,
                   ],
                   SizedBox(
                     width: double.infinity,

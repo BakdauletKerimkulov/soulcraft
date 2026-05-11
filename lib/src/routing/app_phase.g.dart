@@ -6,7 +6,7 @@ part of 'app_phase.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$appPhaseHash() => r'992df347b4d075039dda1fe69be25a45da7cacff';
+String _$appPhaseHash() => r'de194968c00967975c2fbd15ed6936c49c7ba2a6';
 
 /// See also [appPhase].
 @ProviderFor(appPhase)

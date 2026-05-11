@@ -7,7 +7,7 @@ part of 'task_completion_controller.dart';
 // **************************************************************************
 
 String _$taskCompletionControllerHash() =>
-    r'f5b8a9a9a15418f200884abb9a12b18a11ac48c2';
+    r'c651e2eac24b60f5ef26879c65fcf995c6f65b6c';
 
 /// Orchestrates server-side task completion.
 ///

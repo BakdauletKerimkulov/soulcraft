@@ -163,9 +163,16 @@ class AuthService {
 
   Future<AppUser?> _convert(fb.User? user) async {
     if (user == null) return null;
-    final tokenResult = await user.getIdTokenResult();
-    final isAdmin = tokenResult.claims?['admin'] == true;
-    return AppUser.fromFirebase(user, isAdmin: isAdmin);
+    try {
+      final tokenResult = await user.getIdTokenResult();
+      final isAdmin = tokenResult.claims?['admin'] == true;
+      return AppUser.fromFirebase(user, isAdmin: isAdmin);
+    } on fb.FirebaseAuthException catch (e) {
+      // Cached token for a deleted user — sign out gracefully.
+      _log.warning('Token refresh failed (${e.code}), signing out');
+      await _auth.signOut();
+      return null;
+    }
   }
 
   String _maskEmail(String email) {

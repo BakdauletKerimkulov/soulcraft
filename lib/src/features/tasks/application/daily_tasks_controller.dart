@@ -1,11 +1,13 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../core/logging/app_logger.dart';
 import '../data/tasks_repository.dart';
 import '../domain/task_catalog.dart';
 
 part 'daily_tasks_controller.g.dart';
+
+final _log = AppLogger('DailyTasks');
 
 /// Loads today's personalised daily tasks from the server.
 ///
@@ -22,7 +24,7 @@ Future<List<DailyTask>> dailyTasks(Ref ref) async {
   } on TasksUnauthenticated {
     rethrow;
   } catch (e) {
-    debugPrint('dailyTasks: failed ($e), using local catalog fallback');
+    _log.warning('failed, using local catalog fallback', error: e);
     return getDailyTasks()
         .map((t) => DailyTask(task: t))
         .toList();

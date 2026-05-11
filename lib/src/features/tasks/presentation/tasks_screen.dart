@@ -1,17 +1,26 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../common_widgets/celebration_overlay.dart';
 import '../../../common_widgets/dialogs.dart';
 import '../../../common_widgets/gradient_background.dart';
 import '../../../common_widgets/pill.dart';
+import '../../../common_widgets/skeleton_loader.dart';
 import '../../../constants/app_sizes.dart';
 import '../../../constants/app_theme.dart';
 import '../../../localization/string_hardcoded.dart';
+import '../../../routing/app_router.dart';
 import '../../../utils/formatters.dart';
 import '../application/daily_tasks_controller.dart';
+import '../data/tasks_models.dart';
+import '../application/sensor_task_completer.dart';
 import '../application/task_start_controller.dart';
+import '../data/tasks_repository.dart';
 import '../domain/task.dart';
 import '../domain/task_category.dart';
+import '../features/camera/presentation/camera_session_screen.dart';
 import 'daily_tasks_tab.dart';
 import 'group_tasks_tab.dart';
 import 'habits_tab.dart';
@@ -31,6 +40,16 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
   void dispose() {
     tabs.dispose();
     super.dispose();
+  }
+
+  void _syncCompleted(List<DailyTask> dailyTasks) {
+    final controller = ref.read(tasksScreenControllerProvider.notifier);
+    final serverDone = dailyTasks
+        .where((dt) => dt.completed)
+        .map((dt) => dt.task.id)
+        .toSet();
+    controller.mergeServerCompleted(serverDone);
+    controller.hydrateSelfReports(dailyTasks);
   }
 
   Future<void> _onStartTask(Task task) async {
@@ -53,6 +72,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
   void _handleResult(TaskStartResult result) {
     switch (result) {
       case TaskStartCompleted(:final result):
+        CelebrationOverlay.show(context);
         showSnack(context, result.snackMessage);
         if (result.levelUp) {
           showLevelUpDialog(
@@ -80,6 +100,20 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
     final dailyAsync = ref.watch(dailyTasksProvider);
     final screenState = ref.watch(tasksScreenControllerProvider);
 
+    // Activate sensor task auto-completion (steps → task done).
+    ref.watch(sensorTaskCompleterProvider);
+
+    ref.listen(dailyTasksProvider, (_, next) {
+      next.whenData(_syncCompleted);
+    });
+
+    // Handle current value on first build (ref.listen only fires on changes).
+    dailyAsync.whenData((data) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncCompleted(data);
+      });
+    });
+
     return GradientBackground(
       padding: const EdgeInsets.only(top: Sizes.p16),
       child: Column(
@@ -87,20 +121,37 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Sizes.p16),
-            child: Text(
-              'Задания'.hardcoded,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-              ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Задания'.hardcoded,
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                ),
+                if (!kIsWeb)
+                  IconButton(
+                    onPressed: () => context.push(
+                      AppRoute.taskCamera,
+                      extra: const CameraSessionArgs(
+                        taskTitle: 'Проверка позы',
+                      ),
+                    ),
+                    icon: const Icon(
+                      Icons.camera_alt_outlined,
+                      color: Colors.white,
+                    ),
+                  ),
+              ],
             ),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Sizes.p16),
             child: Text(
               'Выполняй задания и развивайся'.hardcoded,
-              style: const TextStyle(color: AppColors.slate400, fontSize: 14),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppColors.slate400,
+                  ),
             ),
           ),
           gapH16,
@@ -143,8 +194,13 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
                 controller: tabs,
                 children: [
                   dailyAsync.when(
-                    loading: () =>
-                        const Center(child: CircularProgressIndicator()),
+                    loading: () => ListView(
+                      children: const [
+                        SkeletonCard(),
+                        SkeletonCard(),
+                        SkeletonCard(),
+                      ],
+                    ),
                     error: (e, _) => Center(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -162,14 +218,6 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
                       ),
                     ),
                     data: (dailyTasks) {
-                      final controller =
-                          ref.read(tasksScreenControllerProvider.notifier);
-                      final serverDone = dailyTasks
-                          .where((dt) => dt.completed)
-                          .map((dt) => dt.task.id)
-                          .toSet();
-                      controller.mergeServerCompleted(serverDone);
-                      controller.hydrateSelfReports(dailyTasks);
                       final tasks = dailyTasks.map((dt) => dt.task).toList();
 
                       return DailyTasksTab(

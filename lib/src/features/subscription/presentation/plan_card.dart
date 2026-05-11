@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../constants/app_sizes.dart';
 import '../../../constants/app_theme.dart';
 import '../../../localization/string_hardcoded.dart';
 import '../../../common_widgets/glass_card.dart';
@@ -22,7 +23,7 @@ class PlanCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: Sizes.p10),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),

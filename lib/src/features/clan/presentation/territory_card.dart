@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../constants/app_sizes.dart';
 import '../../../constants/app_theme.dart';
 import '../../../common_widgets/glass_card.dart';
 import '../../../common_widgets/progress_bar.dart';
@@ -21,7 +22,7 @@ class TerritoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: Sizes.p10),
       child: GlassCard(
         gradient: captured
             ? [const Color(0x4D14532D), const Color(0x4D064E3B)]

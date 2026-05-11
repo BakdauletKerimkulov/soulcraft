@@ -33,8 +33,8 @@ class ChatInputBar extends StatelessWidget {
                 filled: true,
                 fillColor: Colors.white.withValues(alpha: 0.05),
                 contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
+                  horizontal: Sizes.p14,
+                  vertical: Sizes.p10,
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
